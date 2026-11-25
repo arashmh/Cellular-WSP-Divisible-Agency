@@ -935,6 +935,7 @@ function showKernel(h) {      // the unit's non-zero 3×3 slices (one per channe
     const c = e ? (e.w > 0 ? POS_W : NEG_W) : hex('#3a3d42'), t = e ? 0.3 + 0.7 * Math.abs(e.w) / m : 1;
     setRGB(kernMesh, i, BASE[0] + (c[0] - BASE[0]) * t, BASE[1] + (c[1] - BASE[1]) * t, BASE[2] + (c[2] - BASE[2]) * t); }
   kernMesh.instanceMatrix.needsUpdate = true; kernMesh.instanceColor.needsUpdate = true;
+  kernMesh.computeBoundingSphere();      // the tiles start at scale 0 at the origin: refresh the bounds, or three.js culls (and can't pick) them once the origin is off screen
   kernLbl.obj.visible = !!u; if (u) { kernLbl.obj.position.set(x0 - (chans.length - 1) * 0.17, p0.y + 0.2, 0.25); kernLbl.el.innerHTML = `W1 slices of L1#${h}<small>${chans.map(c => chName(c)).join(' · ')} · 3×3 each</small>`; }
 }
 
