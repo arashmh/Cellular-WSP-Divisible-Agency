@@ -9,7 +9,7 @@ ibiLAB · Luleå University of Technology
 
 [🌐 **Online demo**](https://cellular-wsp-divisible-agency.onrender.com) &nbsp;·&nbsp;
 [📄 **Article**](https://comp-minds-research.onrender.com/blob/blob.html) &nbsp;·&nbsp;
-[🧠 **Network view**](viz/) &nbsp;·&nbsp;
+[🧠 **Network view**](https://cellular-wsp-divisible-agency.onrender.com/viz/) &nbsp;·&nbsp;
 [📝 **Citation**](#-citation)
 
 </div>
