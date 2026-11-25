@@ -145,6 +145,8 @@ try { let t = localStorage.getItem("caviz.v2.theme"); if (t !== "light" && t !==
   #info.grow #infoBody { animation: infoGrow .3s ease; }
   @keyframes infoGrow { from { opacity: .35; } to { opacity: 1; } }
   @media (max-width: 900px) { #left { width: 200px; } #bar { left: 232px; } #info { width: 260px; } header p { display: none; } }
+  #info { display: none !important; }     /* no inspector: the hover boxes carry the details */
+  @media (max-width: 1399px) { #fullView, #bFull, #fullBtn { top: 60px !important; } }     /* narrower windows: "Back to Overview" below the header row, clear of its buttons */
 </style>
 </head>
 <body>
@@ -152,7 +154,7 @@ try { let t = localStorage.getItem("caviz.v2.theme"); if (t !== "light" && t !==
 <div id="stage"></div>
 <div id="labelsBack"></div>
 <div id="labels"></div>
-<button id="bFull" title="fly back to the full view (Esc, or click empty space)">⤢ full view</button>
+<button id="bFull" title="fly back to the overview (Esc, or click empty space)">⤢ Back to Overview</button>
 <header>
   <h1>Blob · inside one cell</h1><a class="demo" href="../blob/" target="_top">play with the blob ↗</a><button id="bTheme" title="light / dark mode">☀</button>
   <p id="sub">loading the model …</p>
@@ -1735,7 +1737,7 @@ for (const r of Object.values(REGIONS)) { r.y0 = -PANEL_TOP - 1.0; r.y1 = PANEL_
 // tour framings: fit a region of the pipeline into the unobstructed rect (right of the side panel, above the bar, left of the info panel)
 function frameBox(b) {
   const W = innerWidth, H = innerHeight, l = $('left').getBoundingClientRect(), bar = $('bar').getBoundingClientRect(), info = $('info');
-  const infoW = $('infoBody').innerHTML && !info.classList.contains('min') ? info.getBoundingClientRect().width + 14 : 0;
+  const infoW = 0;     // no inspector panel
   let x0 = (l.right || 0) + 12, x1 = W - 16 - infoW, y0 = 50, y1 = (bar.top || H) - 8;
   if (x1 - x0 < W * 0.3) { x0 = 0; x1 = W; }
   const t = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
