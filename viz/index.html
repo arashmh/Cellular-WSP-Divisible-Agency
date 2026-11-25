@@ -1,0 +1,1974 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blob · inside one cell</title>
+<script>/* theme before the first paint: remembered choice, else the system preference, else dark */
+try { let t = localStorage.getItem("caviz.v2.theme"); if (t !== "light" && t !== "dark") t = "dark"; document.documentElement.dataset.theme = t; } catch (e) { document.documentElement.dataset.theme = "dark"; }</script>
+<style>
+  :root { --src: #ff5ea8; --wb: #39e6b0; --bg: #0c0d0f; --ink: #d9d6cf; --dim: #6f6d68; --line: #25272b; --panel: rgba(12,13,15,.88);
+          --pos: #d9a25f; --neg: #5f9fd9; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink);
+               font: 12px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+  #stage { position: fixed; inset: 0; z-index: 1; }
+  #labelsBack { position: fixed; inset: 0; pointer-events: none; z-index: 0; }   /* layer headers sit UNDER the transparent canvas: strands and particles pass in front */
+  #labelsBack .lbl { pointer-events: none !important; }
+  #bFull { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 6; display: none; background: var(--panel); border-color: var(--dim); padding: 4px 12px; }
+  #bFull.on { display: block; }
+  #bTheme { margin-left: 12px; padding: 1px 8px; }
+  #info .wwd { margin: 4px 0 6px; } #info .wwd div, #tip .wwd div { margin-top: 2px; } .wwd i { font-style: normal; color: var(--dim); display: block; font-size: 9.5px; letter-spacing: .06em; text-transform: uppercase; }
+  #info { background: rgba(14,15,18,0.96); box-shadow: 0 4px 14px rgba(0,0,0,.35); line-height: 1.45; } #info:not(.min) { padding: 10px 12px; }
+  #tip .wwd i, #info .wwd i { font-weight: 700; color: var(--ink); font-size: 10.5px; letter-spacing: .02em; text-transform: none; margin-top: 6px; }
+  #tip .wwd i::after, #info .wwd i::after { content: ':'; }
+  html[data-theme=light] #tip, html[data-theme=light] #info { background: rgba(250,248,243,0.97); box-shadow: 0 4px 14px rgba(0,0,0,.12); }
+  #stage canvas { display: block; outline: none; }
+  #labels { position: fixed; inset: 0; pointer-events: none; z-index: 2; }
+  button, select { font: inherit; color: var(--ink); background: transparent; border: 1px solid var(--line); padding: 3px 8px;
+                   cursor: pointer; border-radius: 0; }
+  button:hover, select:hover { border-color: var(--dim); }
+  button.on { border-color: var(--ink); background: #1a1c20; }
+  #bar button[aria-disabled=true], #bar input[aria-disabled=true], #bar span.dis { opacity: .35; cursor: not-allowed; }
+  #bar button[aria-disabled=true]:hover { border-color: var(--line); }
+  h1 { font-size: 12px; font-weight: 400; letter-spacing: .32em; text-transform: uppercase; margin: 0; display: inline; }
+  h2 { font-size: 10px; font-weight: 400; letter-spacing: .22em; text-transform: uppercase; color: var(--dim); margin: 14px 0 6px; }
+  a { color: var(--dim); text-decoration: none; } a:hover { color: var(--ink); }
+  header { position: fixed; top: 14px; left: 18px; right: 360px; z-index: 3; pointer-events: none; }
+  header > * { pointer-events: auto; }
+  header .demo { margin-left: 18px; font-size: 11px; letter-spacing: .08em; }
+  header p { margin: 4px 0 0; color: var(--dim); font-size: 11px; }
+  .panel { position: fixed; z-index: 3; background: var(--panel); border: 1px solid var(--line); padding: 4px 12px 12px; }
+  #left { top: 62px; left: 18px; bottom: 12px; width: 236px; overflow-y: auto; transition: transform .3s ease; scrollbar-width: thin; scrollbar-color: #3a3d42 transparent; }
+  #left::-webkit-scrollbar { width: 6px; } #left::-webkit-scrollbar-thumb { background: #3a3d42; }
+  #info { top: 14px; right: 14px; width: 330px; max-height: calc(100vh - 150px); overflow-y: auto; font-size: 11px; }
+  #info { padding-top: 4px; transition: width .3s ease; } #info.min { width: 120px; overflow: hidden; }
+  #infoHead { cursor: pointer; color: var(--dim); letter-spacing: .18em; text-transform: uppercase; font-size: 10px; padding: 2px 0 4px; }
+  #infoBody { transition: max-height .3s ease, opacity .3s ease; max-height: 80vh; } #info.min #infoBody { max-height: 0; opacity: 0; overflow: hidden; }
+  #info .k { color: var(--dim); } #info table { border-collapse: collapse; width: 100%; }
+  #info td { padding: 0 4px 0 0; white-space: nowrap; } #info td.n { text-align: right; font-variant-numeric: tabular-nums; }
+  #info table.kern { width: auto; margin: 2px 8px 2px 0; display: inline-table; }
+  #info table.kern td { width: 54px; text-align: center; border: 1px solid var(--line); }
+  #info .f { color: var(--ink); background: #141619; padding: 4px 6px; margin: 4px 0; word-break: break-word; }
+  #info .x { float: right; cursor: pointer; color: var(--dim); }
+  .tools { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 4px; }
+  #status { font-size: 11px; line-height: 1.6; } #status b { font-weight: 400; color: var(--ink); } #status { color: var(--dim); }
+  #tours button { display: block; width: 100%; text-align: left; margin-bottom: 3px; }
+  .legend { color: var(--dim); font-size: 10.5px; line-height: 1.55; }
+  .sw { display: inline-block; width: 18px; height: 8px; margin-right: 6px; vertical-align: 0; }
+  .ramp { display: inline-block; width: 60px; height: 8px; margin: 0 4px; vertical-align: 0;
+          background: linear-gradient(90deg, #5f9fd9, #22252a 50%, #6fa8c7); }
+  #bar { position: fixed; left: 268px; right: 14px; bottom: 12px; z-index: 3; transition: left .3s ease;   /* starts right of the side panel */
+         background: var(--panel); border: 1px solid var(--line); padding: 8px 12px; }
+  #bar .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  #phases { display: flex; gap: 2px; margin-top: 8px; }
+  #phases button { flex: 1; padding: 2px 0; font-size: 10.5px; color: var(--dim); position: relative; overflow: hidden; }
+  #phases button.cur { color: var(--ink); border-color: var(--ink); }
+  #phases button i { position: absolute; left: 0; bottom: 0; height: 2px; background: var(--ink); width: 0; }
+  #caption { margin-top: 6px; min-height: 34px; color: var(--ink); font-size: 11.5px; }
+  #speed { width: 110px; accent-color: #8a877f; }
+  #speedLbl, #stepLbl { color: var(--dim); font-size: 11px; min-width: 88px; }
+  #speedLbl { flex-basis: 100%; }   /* the speed read-out always on its own line under the controls, as in the post's embedded frame: the row ends with the step and the throttle */
+  #tourCap { position: fixed; bottom: 130px; left: 50%; transform: translateX(-50%); z-index: 4; max-width: 600px; width: max-content; display: none;
+             background: var(--panel); border: 1px solid var(--dim); padding: 10px 14px; font-size: 11.5px; }
+  #tourCap b { letter-spacing: .18em; text-transform: uppercase; font-weight: 400; font-size: 10.5px; }
+  #tourCap .x { float: right; cursor: pointer; color: var(--dim); margin-left: 10px; }
+  #banner { position: fixed; top: 0; left: 0; right: 0; z-index: 9; background: #3a1414; color: #f0c8c8; padding: 8px 18px;
+            font-size: 11.5px; display: none; white-space: pre-wrap; }
+  #tip { position: fixed; z-index: 8; pointer-events: none; background: rgba(14,15,18,0.96); border: 1px solid var(--line); padding: 10px 12px; box-shadow: 0 4px 14px rgba(0,0,0,.35);
+         font-size: 11px; line-height: 1.45; max-width: 320px; opacity: 0; visibility: hidden; transition: opacity 150ms, visibility 0s linear 150ms; left: 0; top: 0; }
+  #tip.on { opacity: 1; visibility: visible; transition: opacity 150ms; }
+  #tip b { font-weight: 600; } #tip .v { color: #e8e4da; margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--line); } #tip .s { color: #d9a86c; margin-top: 3px; } #tip .w { color: #9aa0a6; }
+  .lbl { font-size: 10px; color: var(--dim); white-space: nowrap; letter-spacing: .04em; pointer-events: auto; cursor: pointer;
+         padding: 0 2px; transition: color .2s; }
+  .lbl:hover { color: var(--ink); }
+  .lbl.layer { color: var(--ink); text-transform: uppercase; letter-spacing: .16em; font-size: 13px; text-align: center; cursor: zoom-in;
+               background: rgba(12,13,15,.88); border: 1px solid var(--line); border-radius: 5px; padding: 4px 9px 5px; }
+  .lbl.layer:hover { border-color: var(--dim); }
+  .lbl.layer small { display: block; white-space: normal; text-transform: none; letter-spacing: .03em; color: #a9a6a0; font-size: 11px; max-width: 26ch; margin: 2px auto 0; }
+  .lbl.grp { background: rgba(12,13,15,.8); text-shadow: 0 0 3px #0c0d0f, 0 0 2px #0c0d0f; padding: 0 3px; line-height: 1.25; }
+  .lbl.grp small { display: block; font-size: 9px; color: #8d8a84; }
+  .lbl.unit { font-size: 9.5px; color: #a9a6a0; background: rgba(12,13,15,.7); padding: 0 2px; }
+  .lbl.item { font-size: 9px; color: #8d8a84; }
+  .lbl.val { font-size: 8.5px; color: #b9b6af; background: rgba(12,13,15,.65); padding: 0 1px; font-variant-numeric: tabular-nums; }
+  .lbl.grp.nosub small { display: none; }
+  .lbl.fin { animation: lblIn .15s ease-out; }
+  @keyframes lblIn { from { opacity: 0; } to { opacity: 1; } }
+  .lbl.pad { font-size: 9px; color: #b9846a; cursor: default; }
+  .collapsed #left { transform: translateX(calc(-100% - 24px)); }
+  .collapsed #bar { left: 14px; }
+  /* the code on GitHub: bottom-left of the scene, just above the transport bar (it moves with the bar), no border */
+  #gh { position: absolute; left: 2px; bottom: calc(100% + 10px); display: flex; align-items: center; gap: 7px; color: #fff; opacity: .85;
+        font-size: 11.5px; letter-spacing: .02em; text-decoration: none; white-space: nowrap; }
+  #gh:hover { opacity: 1; color: #fff; } #gh svg { width: 16px; height: 16px; flex: none; }
+  #tab { position: fixed; top: 62px; left: 226px; z-index: 6; padding: 3px 10px; font-size: 15px; line-height: 1; background: #1a1c20; border: 1px solid var(--dim); border-radius: 4px; transition: left .3s ease; }
+  .collapsed #tab { left: 18px; border-color: var(--ink); }
+  #eq { margin-top: 4px; color: #e6c79a; font-size: 11px; min-height: 16px; font-variant-numeric: tabular-nums; }
+  #mat { position: fixed; inset: 8vh 10vw; z-index: 7; background: rgba(12,13,15,.96); border: 1px solid var(--dim); border-radius: 6px; display: none; padding: 10px 14px; }
+  #mat .wrap { overflow: auto; position: absolute; inset: 40px 14px 12px; } #mat canvas { image-rendering: pixelated; transform-origin: 0 0; }
+  #info table.kern { width: auto; display: inline-table; margin: 2px 6px 4px 0; border-collapse: separate; border-spacing: 1px; }
+  #info table.kern td { width: 34px; height: 18px; text-align: center; font-size: 9.5px; border: 1px solid #2c2e33; padding: 0; }
+  #info table.kern td.z { background: transparent; color: #3a3d42; }
+  #info table.kern caption { caption-side: top; text-align: left; color: var(--dim); font-size: 9.5px; }
+  #info .bar { height: 7px; display: inline-block; vertical-align: middle; }
+  html[data-theme=light] { --src: #c8106a; --wb: #0a9e74; --bg: #f6f4ef; --ink: #1d1d1b; --dim: #6b6862; --line: #d8d4cc; --panel: rgba(246,244,239,.92); --pos: #b8660b; --neg: #1f5fa8; }
+  html[data-theme=light] button.on, html[data-theme=light] #tab { background: #e8e4da; }
+  html[data-theme=light] #bar button[aria-disabled=true], html[data-theme=light] #bar input[aria-disabled=true], html[data-theme=light] #bar span.dis { opacity: .35; }
+  html[data-theme=light] #info .f { background: #ebe7de; }
+  html[data-theme=light] #info table.kern td { border-color: #d0cbc1; } html[data-theme=light] #info table.kern td.z { color: #c4bfb5; }
+   html[data-theme=light] #tip .v { color: #1d1d1b; } html[data-theme=light] #tip .s { color: #9a5a10; } html[data-theme=light] #tip .w { color: #5b5852; }
+  html[data-theme=light] .lbl.layer { background: rgba(246,244,239,.9); } html[data-theme=light] .lbl.layer small, html[data-theme=light] .lbl.unit { color: #5b5852; }
+  html[data-theme=light] .lbl.grp { background: rgba(246,244,239,.85); text-shadow: 0 0 3px #f6f4ef, 0 0 2px #f6f4ef; } html[data-theme=light] .lbl.grp small, html[data-theme=light] .lbl.item { color: #6b6862; }
+  html[data-theme=light] .lbl.unit, html[data-theme=light] .lbl.val { background: rgba(246,244,239,.75); } html[data-theme=light] .lbl.val { color: #3b3a36; }
+  html[data-theme=light] .lbl.pad { color: #9a5a3a; } html[data-theme=light] #eq { color: #8a5a12; }
+  html[data-theme=light] #mat { background: rgba(246,244,239,.97); } html[data-theme=light] #left { scrollbar-color: #c8c3b9 transparent; } html[data-theme=light] #left::-webkit-scrollbar-thumb { background: #c8c3b9; }
+  html[data-theme=light] .ramp { background: linear-gradient(90deg, #1f5fa8, #d6d1c7 50%, #2f7ea8); }
+  /* active 3×3 filters (inspector view of layer 1), sweep window, inspector half / full */
+  #afRow { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .afc { flex: 0 0 auto; background: rgba(12,13,15,.55); border: 1px solid var(--line); padding: 3px 6px 4px; font-size: 9px; color: var(--dim); white-space: nowrap; cursor: pointer; }
+  .afc:hover { border-color: var(--ink); }
+  .afc .nm { color: var(--ink); font-size: 9.5px; } .afc .sl { display: inline-block; margin: 2px 4px 0 0; vertical-align: top; text-align: center; }
+  .afc .kg { display: grid; grid-template-columns: repeat(3, 11px); grid-auto-rows: 11px; gap: 1px; margin: 1px auto 0; width: max-content; }
+  .afc .kg span { display: block; } .afc .kg span.z { border: 1px solid #3a3d42; }
+  .afc .ga { position: relative; height: 6px; width: 100%; min-width: 90px; background: #1a1c20; margin-top: 3px; }
+  .afc .ga b { position: absolute; top: 0; bottom: 0; } .afc .ga i { position: absolute; left: 50%; top: -1px; bottom: -1px; width: 1px; background: var(--dim); }
+  .afc .gt { margin-top: 2px; font-variant-numeric: tabular-nums; color: var(--ink); } .afc .gt .ok { color: #8fd18f; } .afc .gt .clip { color: #c0573a; animation: clipF .5s ease-out; }
+  .afc.dimf { animation: dimF .5s ease-out; }
+  @keyframes clipF { from { opacity: .2; } to { opacity: 1; } } @keyframes dimF { 0% { filter: brightness(1); } 30% { filter: brightness(.45); } 100% { filter: brightness(1); } }
+  #afLines { position: fixed; inset: 0; z-index: 2; pointer-events: none; width: 100vw; height: 100vh; }
+  html[data-theme=light] .afc { background: rgba(246,244,239,.7); } html[data-theme=light] .afc .kg span.z { border-color: #c4bfb5; } html[data-theme=light] .afc .gt .ok { color: #2f7a2f; } html[data-theme=light] .afc .ga { background: #e3dfd6; }
+  html[data-theme=light] .afc .kg span { color: #fff; } html[data-theme=light] .afc .kg span.z { border-color: #c4bfb5; } html[data-theme=light] .afc .gt .ok { color: #2f7a2f; }
+  #info.half #infoBody { max-height: 38vh; overflow: hidden; cursor: zoom-in; }
+  #info.half #infoBody > :not(.x):not(.ttl):not(.wwd):not(.lead) { display: none; }
+  #info.half .wwd > div { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  #info.half .wwd > div.vnow { -webkit-line-clamp: 3; }
+  #info.grow #infoBody { animation: infoGrow .3s ease; }
+  @keyframes infoGrow { from { opacity: .35; } to { opacity: 1; } }
+  @media (max-width: 900px) { #left { width: 200px; } #bar { left: 232px; } #info { width: 260px; } header p { display: none; } }
+</style>
+</head>
+<body>
+<div id="banner"></div>
+<div id="stage"></div>
+<div id="labelsBack"></div>
+<div id="labels"></div>
+<button id="bFull" title="fly back to the full view (Esc, or click empty space)">⤢ full view</button>
+<header>
+  <h1>Blob · inside one cell</h1><a class="demo" href="../blob/" target="_top">play with the blob ↗</a><button id="bTheme" title="light / dark mode">☀</button>
+  <p id="sub">loading the model …</p>
+</header>
+
+<button id="tab" title="hide / show the panel">‹</button>
+<script>/* before the first paint: the remembered panel state (collapsed unless the user opened it) */
+try { if (localStorage.getItem("caviz.v2.panelCollapsed") !== "0") { document.documentElement.classList.add("collapsed"); document.body.classList.add("collapsed"); } } catch (e) {}</script>
+<div id="left" class="panel">
+  <h2>Paint (as in the demo)</h2>
+  <div class="tools">
+    <button id="tBlob" class="on" title="F ← 1 on the cell">blob</button><button id="tRub" title="F ← 0">un-blob</button>
+    <button id="tWall" title="IMG ← 0, the cell's registers ← 0, CLK copied">wall</button><button id="tGround" title="IMG ← 0.5">ground</button>
+    <button id="tFood" title="IMG ← 1">food</button><button id="tFocus" title="click a cell to follow it (double-click also works with any tool)">focus</button>
+  </div>
+  <div class="tools"><button id="bMaze">new maze</button><button id="bField">open field</button><button id="bReset">clear registers (keep the blob)</button></div>
+  <div class="tools"><button id="bNoise">noise σ 0</button><button id="bScent" class="on">show the field</button><button id="bTrail" class="on">show the trail</button></div>
+  <div class="legend" id="fireTxt"></div>
+  <h2>What the registers say</h2>
+  <div id="status"></div>
+  <div class="legend" id="events" style="margin-top:6px"></div>
+  <h2>Tours</h2>
+  <div id="tours"></div>
+  <h2>Weight matrices</h2>
+  <div class="tools"><button id="mW2" title="layer 2 weights as a sparse heat map">W2 matrix</button><button id="mW3" title="layer 3 weights">W3 matrix</button></div>
+  <h2>Legend</h2>
+  <div class="legend">
+    node / tile: <span class="ramp"></span><br>&nbsp;brightness = |value| / max of its group (shown in the group label); blue = negative; non-zero ≥ 12%<br>
+    <span class="sw" style="background:var(--pos)"></span>weight &gt; 0 &nbsp;<span class="sw" style="background:var(--neg)"></span>weight &lt; 0<br>
+    &nbsp;width / opacity by |w| tier; only non-zero weights are drawn<br>
+    at overview: one aggregate strand per (source group, target group, sign), width ∝ log(1+Σ|w|); hover / click it for its count of real weights; zoom in or select a node for every single weight<br>
+    dashed faint lines into brown dots: the 36 dead-end units (inputs only, no outgoing weights; the only diagonal taps)<br>
+    particles: size and brightness ∝ |input × w| for the focused cell, normalised per layer and target group<br>
+    <span class="sw" style="background:#e0a04a"></span>an edit by the page entering the world<br>
+    <span class="sw" style="background:var(--src)"></span>source: the focused cell's 3×3 neighbourhood read into the perception patch<br>
+    <span class="sw" style="background:var(--wb)"></span>write-back: the new state returning to the cell, and the 4 neighbours that read it next step (for IMG, PUB, F, GO, VS; the other channels only the cell itself)<br>
+    <span class="sw" style="background:#3a2a22"></span>tap outside the grid (zero pad) &nbsp;<span class="sw" style="background:#2a2230"></span>read only by dead ends<br>
+    <span class="sw" style="background:#121315;outline:1px solid #25272b"></span>patch tap no weight reads
+  </div>
+</div>
+
+<div id="info" class="panel"><div id="infoHead" title="show / hide the inspector">inspector <span id="infoChev">▸</span></div><div id="infoBody"></div></div>
+<div id="tourCap"><span class="x" id="tourX">×</span><div id="tourTxt"></div></div>
+<div id="tip"></div>
+<svg id="afLines"></svg>
+
+<div id="bar">
+  <a id="gh" href="https://github.com/arashmh/Cellular-WSP-Divisible-Agency" target="_blank" rel="noopener" title="The code on GitHub"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>github.com/arashmh/Cellular-WSP-Divisible-Agency</a>
+  <div class="row">
+    <button id="bPlay" title="play / pause (space)">❚❚</button>
+    <button id="bPrev" title="previous phase (,)">‹</button>
+    <button id="bNext" title="next phase (.)">›</button>
+    <button id="bStep" title="compute one full step and show its result">step ⏭</button>
+    <button id="bRun" title="the world evolves continuously at the requested rate; the flow shows the focused cell">run continuously</button>
+    <button id="bHome" title="fly back to the whole pipeline (Esc); keys 1–6 jump to a layer">overview</button>
+    <button id="bRestart" title="restart the run: a new maze, food at one end, a 2×2 blob at the far end (as at page load), then keep running (R)">↺ restart</button>
+    <button id="bRunPlay" title="pause / resume the continuous run (space)">❚❚ pause</button>
+    <button id="bSweep" title="slide a 3×3 window across the alive cells (~20 cells/s): the perception patch and the active layer-1 filters follow it, traced live">sweep 3×3</button>
+    <span style="flex:1"></span>
+    <span id="stepLbl">step 0</span>
+    <input type="range" id="speed" min="0" max="12" value="4" title="throttle: 0.25 steps/s … max (run) · seconds per phase (stepping)">
+    <span id="speedLbl"></span>
+  </div>
+  <div id="phases"></div>
+  <div id="caption"></div>
+  <div id="eq"></div>
+</div>
+<div id="mat"><span class="x" id="matX" style="float:right;cursor:pointer">×</span><b id="matT"></b> <span id="matI" style="color:var(--dim)"></span><div class="wrap"><canvas id="matC"></canvas></div></div>
+
+<script src="../models/model-graph.js"></script>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
+import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
+import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
+
+// =====================================================================================================
+// §1  CA CORE (pure JS; also exercised by the node test)
+// =====================================================================================================
+// <CA-CORE>
+// Pure JS (no DOM, no three.js): weight decoding, sparse forward pass, unit labels checked against the weights,
+// and the demo page's own world / tools / colours / status (public/demo.js). The node test extracts this block verbatim.
+const CACore = (() => {
+  // ---- semantic labels (the program's names; the only facts not read from the model, each checked against the weights below) ----
+  const CH_NAMES = ['IMG', 'SC', 'PUB', 'SCN', 'F', 'MV', 'GO', 'CLK', 'TRL', 'VS', 'MXS', 'EAT'];
+  const DIRS = ['U', 'D', 'L', 'R'], DTAP = { U: 1, D: 7, L: 3, R: 5 }, OPP = { U: 'D', D: 'U', L: 'R', R: 'L' };
+  const NAMES1 = "open|open'|open.U|open.U'|open.D|open.D'|open.L|open.L'|open.R|open.R'|is_food|eaten|eaten'|eat.raw|clk.hi|clk.hi'|clk.mv.U|clk.mv.U'|clk.mv.U'|clk.mv.U''|clk.mv.D|clk.mv.D'|clk.mv.D'|clk.mv.D''|clk.mv.L|clk.mv.L'|clk.mv.L'|clk.mv.L''|clk.mv.R|clk.mv.R'|clk.mv.R'|clk.mv.R''|clk.go.U|clk.go.U'|clk.go.U'|clk.go.U''|clk.go.D|clk.go.D'|clk.go.D'|clk.go.D''|clk.go.L|clk.go.L'|clk.go.L'|clk.go.L''|clk.go.R|clk.go.R'|clk.go.R'|clk.go.R''|clk.pr.U|clk.pr.U'|clk.pr.U'|clk.pr.U''|clk.pr.D|clk.pr.D'|clk.pr.D'|clk.pr.D''|clk.pr.L|clk.pr.L'|clk.pr.L'|clk.pr.L''|clk.pr.R|clk.pr.R'|clk.pr.R'|clk.pr.R''|clk.fld2|clk.fld2'|clk.fld2'|clk.fld2''|clk.fld14|clk.fld14'|clk.fld14'|clk.fld14''|clk.fld26|clk.fld26'|clk.fld26'|clk.fld26''|clk.fld38|clk.fld38'|clk.fld38'|clk.fld38''|clk.zero|clk.zero'|clk.zero'|clk.zero''|trl.raw+|trl.raw-|F|F'|trl.dec|sc.raw+|sc.raw-|pub.src|pub.raw+|pub.raw-|scn.raw+|scn.raw-|scn.a|scn.b|scn.c|scn.d|pubv+|pubv-|sc.higher|sc.pin+|sc.pin-|F.U|F.U'|F.D|F.D'|F.L|F.L'|F.R|F.R'|F.beside2|F.beside2'|F.besideG|F.besideG'|fresh|fresh'|vs.raw+|vs.raw-|mxs.raw+|mxs.raw-|mxs.a|mxs.b|mxs.c|mxs.d|MV>=1|MV>=1'|MV>=2|MV>=2'|stuck|stuck'|stuck.U|stuck.U'|stuck.D|stuck.D'|stuck.L|stuck.L'|stuck.R|stuck.R'|better|better'|GO.raw+|GO.raw-|best.U|best.U'|best.D|best.D'|best.L|best.L'|best.R|best.R'|GO|GO'|F.near|F.near'|F.raw+|F.raw-|MV.raw+|MV.raw-|GO.U|GO.U'|GO.D|GO.D'|GO.L|GO.L'|GO.R|GO.R'|follows.U|follows.U'|follows.D|follows.D'|follows.L|follows.L'|follows.R|follows.R'|side.U0|side.U0'|side.U1|side.U1'|side.D0|side.D0'|side.D1|side.D1'|side.L0|side.L0'|side.L1|side.L1'|side.R0|side.R0'|side.R1|side.R1'|land.U.ahead|land.U0.corner|land.U1.corner|land.D.ahead|land.D0.corner|land.D1.corner|land.L.ahead|land.L0.corner|land.L1.corner|land.R.ahead|land.R0.corner|land.R1.corner|GO.fromU|GO.fromU'|GO.fromD|GO.fromD'|GO.fromL|GO.fromL'|GO.fromR|GO.fromR'".split('|');
+  const NAMES2 = 'tick|clk.hi|trl.old+|trl.old-|trl.decay|trl.pin|F.keep|sc.old+|sc.old-|pub.old+|pub.old-|pub|scn.old+|scn.old-|scn.e|scn.f|scn.k|sc.flood|sc.pin+|sc.pin-|vs.old+|vs.old-|vs|glow|tension|mxs.old+|mxs.old-|mxs.e|mxs.f|mxs.k|GO.old+|GO.old-|GO.U|GO.D|GO.L|GO.R|F.old+|F.old-|MV.old+|MV.old-|MV.count|GO.keep.U|GO.back.U|GO.keep.D|GO.back.D|GO.keep.L|GO.back.L|GO.keep.R|GO.back.R|F.give.U|F.take.U|F.give.D|F.take.D|F.give.L|F.take.L|F.give.R|F.take.R|eat|F.eat'.split('|');
+  const L1_GROUPS = ['world', 'eat', 'clock', 'trail', 'F', 'field', 'worth', 'MV', 'GO', 'dead'];
+  const L2_GROUPS = ['clock', 'trail', 'fkeep', 'field', 'worth', 'clearGO', 'decide', 'clearF', 'mv', 'back', 'handover', 'eating'];
+  const GROUP_LABEL = { world: 'world readers (open, food)', eat: 'EAT readers', clock: 'clock windows', trail: 'trail readers', F: 'F readers',
+    field: 'field (SC / PUB / SCN, max-of-4 on PUB)', worth: 'worth (VS / MXS, max-of-4, best, better)', MV: 'MV readers', GO: 'GO / stuck readers',
+    dead: 'dead ends: no outgoing weights', fkeep: 'F.keep', clearGO: 'clear GO', decide: 'GO decide', clearF: 'clear F', mv: 'MV countdown',
+    back: 'GO travels back', handover: 'handover give / take', eating: 'eating', unused: 'unused' };
+  const g1 = n => /^(open|is_food)/.test(n) ? 'world' : /^(eaten|eat\.)/.test(n) ? 'eat' : /^clk\./.test(n) ? 'clock' : /^(trl\.|fresh)/.test(n) ? 'trail'
+    : /^F($|'|\.[UDLR]|\.beside|\.near|\.raw)/.test(n) ? 'F' : /^(sc\.|pub|scn\.)/.test(n) ? 'field' : /^(vs\.|mxs\.|better|best\.)/.test(n) ? 'worth'
+    : /^MV/.test(n) ? 'MV' : /^(stuck|GO)/.test(n) ? 'GO' : /^(follows|side|land)/.test(n) ? 'dead' : 'other';
+  const g2 = n => /^(tick|clk\.)/.test(n) ? 'clock' : /^trl\./.test(n) ? 'trail' : n === 'F.keep' ? 'fkeep' : /^(sc\.|pub|scn\.)/.test(n) ? 'field'
+    : /^(vs|glow|tension|mxs\.)/.test(n) ? 'worth' : /^GO\.old/.test(n) ? 'clearGO' : /^GO\.[UDLR]$/.test(n) ? 'decide' : /^F\.old/.test(n) ? 'clearF'
+    : /^MV\./.test(n) ? 'mv' : /^GO\.(keep|back)/.test(n) ? 'back' : /^F\.(give|take)/.test(n) ? 'handover' : /^(eat|F\.eat)$/.test(n) ? 'eating' : 'other';
+  // which channels each L1 label must read, and which channels each L2 label must write (checked against W1 / W3)
+  const READS = [[/^(open|is_food)/, [0]], [/^(eaten|eat\.raw)/, [11]], [/^clk\./, [7]], [/^(trl\.|fresh)/, [8]], [/^pub\.src/, [1, 8]], [/^sc\.raw/, [1]],
+    [/^(pub\.raw|scn\.[abcd]|pubv)/, [2]], [/^scn\.raw/, [3]], [/^sc\.higher/, [2, 3]], [/^sc\.pin/, [0, 1, 11]], [/^(vs\.raw|mxs\.[abcd])/, [9]],
+    [/^mxs\.raw/, [10]], [/^MV/, [5]], [/^(stuck|follows|side|land\.[UDLR][01])/, [4, 6]], [/^land\.[UDLR]\.ahead/, [4]], [/^better/, [2, 10]],
+    [/^best\./, [9, 10]], [/^GO/, [6]], [/^F/, [4]]];
+  const WRITES = [[/^(tick|clk\.hi)$/, [7]], [/^trl\./, [8]], [/^F\.keep$/, [4, 9]], [/^sc\./, [1]], [/^pub/, [2]], [/^scn\./, [3]],
+    [/^(vs|glow|tension)/, [9]], [/^mxs\./, [10]], [/^GO\./, [6]], [/^F\.take/, [4, 5]], [/^F\./, [4]], [/^MV\./, [5]], [/^eat$/, [11]]];
+  const SPEC = { C: 12, H1: 224, H2: 96, nnz: [295, 473, 64],
+    W1_nnz: [[11,0,0,0,0,2,0,0,0,0],[0,0,0,0,0,5,0,0,0,0],[0,0,0,0,0,11,2,0,0,0],[0,0,0,0,0,3,0,0,0,0],[0,0,0,0,38,0,0,0,10,36],[0,0,0,0,0,0,0,6,0,0],[0,0,0,0,0,0,0,0,30,32],[0,0,70,0,0,0,0,0,0,0],[0,0,0,5,0,1,0,0,0,0],[0,0,0,0,0,0,16,0,0,0],[0,0,0,0,0,0,12,0,0,0],[0,3,0,0,0,2,0,0,0,0]],
+    W2_nnz: [[0,0,2,3,6,0,8,0,0,0,8,2],[0,0,0,3,0,0,0,0,0,0,0,3],[3,64,0,80,0,0,16,0,4,32,32,16],[0,3,0,0,2,0,0,0,0,0,0,0],[0,4,2,2,8,0,16,2,2,16,8,6],[0,0,0,20,2,0,0,0,0,0,0,0],[0,0,0,0,10,0,16,0,0,0,0,0],[0,0,0,0,0,0,8,0,6,0,0,0],[0,0,0,0,0,2,0,0,0,24,32,0],[0,0,0,0,0,0,0,0,0,0,0,0]],
+    W3_nnz: [[0,0,0,0,0,0,2,0,0,0,0],[0,0,0,0,0,0,0,4,0,0,0],[0,0,0,1,0,0,0,0,1,0,0],[5,3,5,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,5,5,0],[0,0,0,0,0,2,0,0,0,0,0],[0,0,0,0,0,4,0,0,0,0,0],[0,0,0,2,0,0,0,0,0,0,0],[0,0,0,0,3,0,0,0,0,0,0],[0,0,0,0,0,8,0,0,0,0,0],[0,0,0,8,4,0,0,0,0,0,0],[0,0,0,1,0,0,0,0,0,0,1]] };
+
+  const TENSORS = { W1: 'sequential/conv2d/Conv2D/ReadVariableOp/resource', b1: 'sequential/conv2d/BiasAdd/ReadVariableOp/resource',
+    W2: 'sequential_1/conv2d_1/Conv2D/ReadVariableOp/resource', b2: 'sequential_1/conv2d_1/BiasAdd/ReadVariableOp/resource',
+    W3: 'sequential_1/conv2d_2/Conv2D/ReadVariableOp/resource', b3: 'sequential_1/conv2d_2/BiasAdd/ReadVariableOp/resource' };
+  function constTensor(node) {
+    const v = node.attr.value.tensor, isInt = v.dtype === 'DT_INT32';
+    const shape = (v.tensorShape.dim || []).map(d => parseInt(d.size));
+    const n = shape.reduce((a, b) => a * b, 1);
+    if (v.tensorContent) {
+      const s = atob(v.tensorContent), u8 = new Uint8Array(s.length);
+      for (let i = 0; i < s.length; i++) u8[i] = s.charCodeAt(i);
+      return { shape, data: isInt ? new Int32Array(u8.buffer) : new Float32Array(u8.buffer) };
+    }
+    return { shape, data: (isInt ? new Int32Array(n) : new Float32Array(n)).fill((isInt ? v.intVal : v.floatVal)[0]) };
+  }
+  function decodeModel(g) {
+    const byName = new Map(g.modelTopology.node.map(n => [n.name, n]));
+    const node = nm => { const n = byName.get(nm); if (!n) throw new Error('the model has no node ' + nm); return n; };
+    const T = {}; for (const k in TENSORS) T[k] = constTensor(node(TENSORS[k]));
+    const [kh, kw, C, H1] = T.W1.shape, H2 = T.W2.shape[3], errs = [];
+    const xC = parseInt(node('x').attr.shape.shape.dim[3].size);
+    if (xC !== C) errs.push(`x has ${xC} channels but W1 reads ${C}`);
+    if (kh !== 3 || kw !== 3) errs.push(`W1 kernel is ${kh}x${kw}, expected 3x3`);
+    if (T.W2.shape[2] !== H1) errs.push('W2 input width != H1');
+    if (T.W3.shape[2] !== H2 || T.W3.shape[3] !== C - 1) errs.push('W3 shape is not [1,1,H2,C-1]');
+    const split = Array.from(constTensor(node('Const')).data);
+    if (split[0] !== 1 || split[1] !== C - 1) errs.push(`split sizes ${split} != [1, C-1]`);
+    const aliveThr = node('Greater/y').attr.value.tensor.floatVal[0];
+    const padding = atob(node('sequential/conv2d/Conv2D').attr.padding.s);
+    if (padding !== 'SAME') errs.push('layer-1 padding is ' + padding);
+    return { C, H1, H2, W1: T.W1.data, b1: T.b1.data, W2: T.W2.data, b2: T.b2.data, W3: T.W3.data, b3: T.b3.data,
+             shapes: { W1: T.W1.shape, W2: T.W2.shape, W3: T.W3.shape }, split, aliveThr, padding, errs };
+  }
+  function sparsify(M) {
+    const { C, H1, H2, W1, W2, W3 } = M;
+    const st1 = new Int32Array(H1 + 1), t1 = [], c1 = [], w1 = [];
+    for (let h = 0; h < H1; h++) { st1[h] = t1.length;
+      for (let tap = 0; tap < 9; tap++) for (let c = 0; c < C; c++) { const w = W1[(tap * C + c) * H1 + h]; if (w !== 0) { t1.push(tap); c1.push(c); w1.push(w); } } }
+    st1[H1] = t1.length;
+    const st2 = new Int32Array(H2 + 1), s2 = [], w2 = [];
+    for (let j = 0; j < H2; j++) { st2[j] = s2.length; for (let i = 0; i < H1; i++) { const w = W2[i * H2 + j]; if (w !== 0) { s2.push(i); w2.push(w); } } }
+    st2[H2] = s2.length;
+    const st3 = new Int32Array(C), s3 = [], w3 = [];
+    for (let c = 0; c < C - 1; c++) { st3[c] = s3.length; for (let j = 0; j < H2; j++) { const w = W3[j * (C - 1) + c]; if (w !== 0) { s3.push(j); w3.push(w); } } }
+    st3[C - 1] = s3.length;
+    return { st1, tap1: Int8Array.from(t1), dy1: Int8Array.from(t1, t => ((t / 3) | 0) - 1), dx1: Int8Array.from(t1, t => (t % 3) - 1),
+             ch1: Int16Array.from(c1), w1: Float32Array.from(w1), st2, src2: Int16Array.from(s2), w2: Float32Array.from(w2),
+             st3, src3: Int16Array.from(s3), w3: Float32Array.from(w3) };
+  }
+  // ---- units: structure from the weights (inputs, outputs, dead ends), labels from the program checked against it ----
+  function analyse(M, S) {
+    const { C, H1, H2, b1, b2 } = M, errs = [];
+    const out1 = Array.from({ length: H1 }, () => []), out2 = Array.from({ length: H2 }, () => []);
+    for (let j = 0; j < H2; j++) for (let k = S.st2[j]; k < S.st2[j + 1]; k++) out1[S.src2[k]].push({ j, w: S.w2[k] });
+    for (let c = 0; c < C - 1; c++) for (let k = S.st3[c]; k < S.st3[c + 1]; k++) out2[S.src3[k]].push({ c: c + 1, w: S.w3[k] });
+    const L1 = [], L2 = [], eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    let n1 = 0, n2 = 0;
+    for (let h = 0; h < H1; h++) {
+      const ins = []; for (let k = S.st1[h]; k < S.st1[h + 1]; k++) ins.push({ tap: S.tap1[k], c: S.ch1[k], w: S.w1[k] });
+      const u = { h, ins, outs: out1[h], b: b1[h], g: 'unused', name: 'unused', dead: false };
+      L1.push(u);
+      if (!ins.length && !out1[h].length && b1[h] === 0) continue;
+      u.name = NAMES1[n1++] || '?'; u.g = g1(u.name); u.dead = !out1[h].length;
+      const chans = [...new Set(ins.map(e => e.c))].sort((a, b) => a - b), want = (READS.find(([re]) => re.test(u.name)) || [0, null])[1];
+      if (!want || !eq(chans, want)) errs.push(`L1#${h} "${u.name}" reads channels ${chans}, its label says ${want}`);
+      const m = u.name.match(/^(open|F|stuck|GO|best)\.([UDLR])'*$/), fm = u.name.match(/^GO\.from([UDLR])/);
+      if (m && !ins.some(e => e.tap === DTAP[m[2]])) errs.push(`L1#${h} "${u.name}" does not read the ${m[2]} neighbour`);
+      if (fm && !ins.some(e => e.tap === DTAP[OPP[fm[1]]])) errs.push(`L1#${h} "${u.name}" does not read the far-side neighbour`);
+      if (u.dead !== (u.g === 'dead')) errs.push(`L1#${h} "${u.name}": outgoing weights ${out1[h].length} disagree with its label`);
+    }
+    for (let j = 0; j < H2; j++) {
+      const ins = []; for (let k = S.st2[j]; k < S.st2[j + 1]; k++) ins.push({ i: S.src2[k], w: S.w2[k] });
+      const u = { j, ins, outs: out2[j], b: b2[j], g: 'unused', name: 'unused' };
+      L2.push(u);
+      if (!ins.length && !out2[j].length && b2[j] === 0) continue;
+      u.name = NAMES2[n2++] || '?'; u.g = g2(u.name);
+      const chans = u.outs.map(o => o.c).sort((a, b) => a - b), want = (WRITES.find(([re]) => re.test(u.name)) || [0, null])[1];
+      if (!want || !eq(chans, want)) errs.push(`L2#${j} "${u.name}" writes channels ${chans}, its label says ${want}`);
+    }
+    if (n1 !== NAMES1.length || n2 !== NAMES2.length) errs.push(`units with weights: ${n1} / ${n2}, labels: ${NAMES1.length} / ${NAMES2.length}`);
+    return { L1, L2, out1, out2, errs };
+  }
+  function check(M, S, A) {
+    const errs = [...M.errs, ...A.errs], eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    if (M.C !== SPEC.C || M.H1 !== SPEC.H1 || M.H2 !== SPEC.H2) errs.push(`shapes C=${M.C} H1=${M.H1} H2=${M.H2} disagree with the labels (12/224/96)`);
+    const nnz = [S.w1.length, S.w2.length, S.w3.length]; if (!eq(nnz, SPEC.nnz)) errs.push('non-zero counts ' + nnz + ' != ' + SPEC.nnz);
+    const m1 = SPEC.W1_nnz.map(r => r.map(() => 0)), m2 = SPEC.W2_nnz.map(r => r.map(() => 0)), m3 = SPEC.W3_nnz.map(r => r.map(() => 0));
+    for (const u of A.L1) for (const e of u.ins) m1[e.c][L1_GROUPS.indexOf(u.g)]++;
+    for (const u of A.L2) for (const e of u.ins) m2[L1_GROUPS.indexOf(A.L1[e.i].g)][L2_GROUPS.indexOf(u.g)]++;
+    for (const u of A.L2) for (const o of u.outs) m3[L2_GROUPS.indexOf(u.g)][o.c - 1]++;
+    if (!eq(m1, SPEC.W1_nnz)) errs.push('W1 group connectivity differs from spec');
+    if (!eq(m2, SPEC.W2_nnz)) errs.push('W2 group connectivity differs from spec');
+    if (!eq(m3, SPEC.W3_nnz)) errs.push('W3 group connectivity differs from spec');
+    for (let k = 0; k < S.w1.length; k++) { const t = S.tap1[k]; if (t % 2 === 0 && t !== 4) {
+      const h = A.L1.findIndex((u, i) => k >= S.st1[i] && k < S.st1[i + 1]); if (!A.L1[h].dead) errs.push(`diagonal tap weight in L1#${h}, which is not a dead end`); } }
+    if (Math.abs(M.aliveThr - 0.1) > 1e-6) errs.push('alive threshold ' + M.aliveThr);
+    return errs;
+  }
+
+  // ---- the demo page's world, tools, colours and status (public/demo.js, verbatim apart from packaging) ----
+  const G = 41, CH = 12, CH_IMG = 0, CH_SC = 1, CH_PUB = 2, CH_SCN = 3, CH_F = 4, CH_MV = 5, CH_GO = 6, CH_CLK = 7, CH_TRL = 8, CH_VS = 9, CH_MXS = 10, CH_EAT = 11;
+  const WALL = 0.0, GROUND = 0.5, FOOD = 1.0, BIG = 40000.0, STEP = 40.0, TBIG = 20000.0, MPIN = 2.0e5, PER = 48, CU = 10.0;
+  const ARROW = { U: '↑', D: '↓', L: '←', R: '→' };
+  const COL = { wall: [26, 30, 41], ground: [245, 246, 248], food: [220, 38, 38], blob: [250, 204, 21] };
+  const mix = (a, b, t) => [0, 1, 2].map(i => Math.round(a[i] + (b[i] - a[i]) * t));
+  function hsl(h, s, l) { const f = n => { const k = (n + h / 30) % 12, a = s * Math.min(l, 1 - l); return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); }; return [f(0), f(8), f(4)]; }
+  const BAND = []; for (let i = 0; i < 12; i++) BAND.push(hsl(150, 0.40, 0.93 - 0.11 * (i / 12)));
+  const TRAIL = []; for (let i = 0; i < 16; i++) TRAIL.push(mix([245, 246, 248], [139, 92, 246], 0.08 + 0.42 * (i / 15)));
+  const idx = (y, x) => y * G + x, inside = (y, x) => y >= 0 && y < G && x >= 0 && x < G;
+  class World {
+    constructor(rand = Math.random) { this.img = new Float32Array(G * G); this.rand = rand; this.lastSmell = 0; }
+    openField() { const img = this.img; img.fill(GROUND); for (let i = 0; i < G; i++) { img[idx(0, i)] = WALL; img[idx(G - 1, i)] = WALL; img[idx(i, 0)] = WALL; img[idx(i, G - 1)] = WALL; } }
+    randomMaze(width = 2, pitch = 3) {
+      const img = this.img; img.fill(WALL);
+      const nl = Math.max(1, Math.floor((G - 2 - width) / pitch) + 1), at = i => 1 + pitch * i;
+      const fill = (y0, x0, h, w) => { for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) if (inside(y, x)) img[idx(y, x)] = GROUND; };
+      const seen = new Uint8Array(nl * nl), stack = [[0, 0]]; seen[0] = 1; fill(at(0), at(0), width, width);
+      while (stack.length) {
+        const [y, x] = stack[stack.length - 1];
+        const opts = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dy, dx]) => [y + dy, x + dx]).filter(([ny, nx]) => ny >= 0 && ny < nl && nx >= 0 && nx < nl && !seen[ny * nl + nx]);
+        if (!opts.length) { stack.pop(); continue; }
+        const [ny, nx] = opts[Math.floor(this.rand() * opts.length)];
+        fill(at(ny), at(nx), width, width);
+        const ly = at(Math.min(y, ny)), lx = at(Math.min(x, nx));
+        if (ny === y) fill(ly, lx, width, pitch + width); else fill(ly, lx, pitch + width, width);
+        seen[ny * nl + nx] = 1; stack.push([ny, nx]);
+      }
+      for (let i = 0; i < G; i++) { img[idx(0, i)] = WALL; img[idx(G - 1, i)] = WALL; img[idx(i, 0)] = WALL; img[idx(i, G - 1)] = WALL; }
+    }
+    bfs(from) { const img = this.img, d = new Int32Array(G * G).fill(-1); d[from] = 0; let q = [from];
+      while (q.length) { const nq = []; for (const p of q) { const y = (p / G) | 0, x = p % G;
+        for (const [dy, dx] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const ny = y + dy, nx = x + dx;
+          if (inside(ny, nx) && img[idx(ny, nx)] > 0.1 && d[idx(ny, nx)] < 0) { d[idx(ny, nx)] = d[p] + 1; nq.push(idx(ny, nx)); } } } q = nq; }
+      return d; }
+    fresh(blobCells) { const buf = new Float32Array(G * G * CH); for (let i = 0; i < G * G; i++) buf[i * CH] = this.img[i]; for (const i of blobCells) buf[i * CH + CH_F] = 1; return buf; }
+    squareAt(i, side) { const y = (i / G) | 0, x = i % G, out = [];
+      for (let dy = 0; dy < side; dy++) for (let dx = 0; dx < side; dx++) { const yy = y + dy, xx = x + dx; if (inside(yy, xx) && this.img[idx(yy, xx)] > 0.1) out.push(idx(yy, xx)); } return out; }
+    blocks(side) { const out = []; for (let y = 0; y <= G - side; y++) for (let x = 0; x <= G - side; x++) if (this.squareAt(idx(y, x), side).length === side * side) out.push(idx(y, x)); return out; }
+    newWorld(maze, side = 2) {     // "a maze, a food pile at one end of it, and a blob as far away as the maze allows"
+      if (maze) this.randomMaze(); else this.openField();
+      const bs = this.blocks(side);
+      const far = from => { const d = this.bfs(from); let b = bs[0], best = -1; for (const i of bs) if (d[i] > best) { best = d[i]; b = i; } return b; };
+      const foodAt = far(bs[0]), blobAt = far(foodAt);
+      for (const i of this.squareAt(foodAt, side)) this.img[i] = FOOD;
+      return this.fresh(this.squareAt(blobAt, side));
+    }
+    paint(buf, y, x, tool) {       // demo.js paint(): blob / rub touch only F; the world tools also zero the registers and copy the clock
+      if (!inside(y, x)) return -1;
+      const i = idx(y, x);
+      if (tool === 'blob' || tool === 'rub') buf[i * CH + CH_F] = tool === 'blob' ? 1 : 0;
+      else { let ref = -1; for (let k = 0; k < G * G; k++) if (k !== i && this.img[k] > 0.1) { ref = k; break; }
+        this.img[i] = tool === 'wall' ? WALL : tool === 'food' ? FOOD : GROUND; buf[i * CH] = this.img[i];
+        for (let c = 1; c < CH; c++) if (c !== CH_F || tool === 'wall') buf[i * CH + c] = 0;
+        if (ref >= 0) buf[i * CH + CH_CLK] = buf[ref * CH + CH_CLK]; }
+      return i;
+    }
+    clearRegisters(old) { const buf = new Float32Array(G * G * CH); for (let i = 0; i < G * G; i++) { buf[i * CH] = this.img[i]; buf[i * CH + CH_F] = old[i * CH + CH_F] > 0.5 ? 1 : 0; } return buf; }
+    color(buf, i, showScent, showTrail) {    // demo.js render(): first rule wins
+      const im = this.img[i], sc = buf[i * CH + CH_SC], f = buf[i * CH + CH_F], eaten = buf[i * CH + CH_EAT] > 0.5 * MPIN, trl = buf[i * CH + CH_TRL];
+      if (im < 0.1) return COL.wall;
+      if (f > 0.5) return (im > 0.85 && !eaten) ? mix(COL.blob, COL.food, 0.45) : COL.blob;
+      if (im > 0.85 && !eaten) return COL.food;
+      if (showTrail && trl > STEP / 2) return TRAIL[Math.min(15, Math.round(15 * trl / TBIG))];
+      if (showScent && sc > 0) return BAND[Math.round((BIG - sc) / STEP) % 12];
+      return COL.ground;
+    }
+    countPieces(buf) { const img = this.img, seen = new Uint8Array(G * G), isF = i => img[i] > 0.1 && buf[i * CH + CH_F] > 0.5; let n = 0;
+      for (let i = 0; i < G * G; i++) { if (seen[i] || !isF(i)) continue; n++; const stack = [i];
+        while (stack.length) { const j = stack.pop(); if (seen[j]) continue; seen[j] = 1; const y = (j / G) | 0, x = j % G;
+          for (const [dy, dx] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = idx(y + dy, x + dx); if (inside(y + dy, x + dx) && !seen[k] && isF(k)) stack.push(k); } } }
+      return n; }
+    readBlob(buf) {                // demo.js readBlob()
+      const img = this.img; let cells = 0, clk = 0, any = -1, best = 0, going = 0, eaten = 0, food = 0;
+      for (let i = 0; i < G * G; i++) { if (img[i] > 0.85) { food++; if (buf[i * CH + CH_EAT] > 0.5 * MPIN) eaten++; }
+        if (img[i] < 0.1 || buf[i * CH + CH_F] <= 0.5) continue; cells++; any = i;
+        if (buf[i * CH + CH_SC] > best) best = buf[i * CH + CH_SC]; if (buf[i * CH + CH_GO] > 0.5) going++; }
+      if (any >= 0) clk = Math.round(buf[any * CH + CH_CLK] / CU);
+      return { cells, clk, best, going, eaten, food, pieces: this.countPieces(buf) };
+    }
+  }
+
+  // ---- the CA itself ----
+  class CA {
+    constructor(M, S, H, W) {
+      Object.assign(this, { M, S, H, W, C: M.C, fireRate: 1.0, noise: false, sigma: 0.02, t: 0, rand: Math.random });
+      const n = H * W * M.C;
+      this.state = new Float32Array(n); this.next = new Float32Array(n); this.prev = new Float32Array(n);
+      this.dirty = new Uint8Array(H * W); this.fireBuf = new Uint8Array(H * W).fill(1); this.noiseBuf = new Float32Array(H * W * (M.C - 1));
+      this.h1pre = new Float64Array(M.H1); this.h1 = new Float64Array(M.H1);
+      this.off1 = Int32Array.from(S.dy1, (dy, k) => (dy * W + S.dx1[k]) * M.C + S.ch1[k]);
+      this.deadEnd = new Uint8Array(M.H1).fill(1); for (let k = 0; k < S.src2.length; k++) this.deadEnd[S.src2[k]] = 0;
+      this.h2pre = new Float64Array(M.H2); this.h2 = new Float64Array(M.H2); this.upd = new Float64Array(M.C - 1);
+      const C = M.C;
+      this.trace = { t: -1, x: -1, y: -1, patch: new Float32Array(9 * C), inGrid: new Uint8Array(9), h1pre: new Float64Array(M.H1),
+        h1: new Float64Array(M.H1), h2pre: new Float64Array(M.H2), h2: new Float64Array(M.H2), upd: new Float64Array(C - 1),
+        noise: new Float64Array(C - 1), gated: new Float64Array(C - 1), old: new Float32Array(C), nw: new Float32Array(C),
+        alive: 0, fire: 1, gate: 0, input: new Uint8Array(H * W), nInput: 0 };
+    }
+    gauss() { let u = 0; while (u === 0) u = this.rand(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * this.rand()); }
+    // conv3x3 (SAME zero pad) -> ReLU -> 1x1 -> ReLU -> 1x1 + b3.  With all = false the L1 units that have no outgoing
+    // weight (dead ends) are skipped: they cannot change any output, so the result is identical and the grid step is faster.
+    forwardCell(s, x, y, all = true) {
+      const { C, H1, H2, b1, b2, b3 } = this.M, S = this.S, H = this.H, W = this.W, { h1pre, h1, h2pre, h2, upd } = this;
+      const inner = x > 0 && y > 0 && x < W - 1 && y < H - 1, base = (y * W + x) * C, off = this.off1;   // interior cells: no padding checks
+      for (let h = 0; h < H1; h++) {
+        if (!all && this.deadEnd[h]) { h1pre[h] = 0; h1[h] = 0; continue; }
+        let a = b1[h];
+        if (inner) { for (let k = S.st1[h], e = S.st1[h + 1]; k < e; k++) a += s[base + off[k]] * S.w1[k]; h1pre[h] = a; h1[h] = a > 0 ? a : 0; continue; }
+        for (let k = S.st1[h], e = S.st1[h + 1]; k < e; k++) {
+          const yy = y + S.dy1[k], xx = x + S.dx1[k];
+          if (yy < 0 || yy >= H || xx < 0 || xx >= W) continue;
+          a += s[(yy * W + xx) * C + S.ch1[k]] * S.w1[k];
+        }
+        h1pre[h] = a; h1[h] = a > 0 ? a : 0;
+      }
+      for (let j = 0; j < H2; j++) { let a = b2[j]; for (let k = S.st2[j], e = S.st2[j + 1]; k < e; k++) a += h1[S.src2[k]] * S.w2[k]; h2pre[j] = a; h2[j] = a > 0 ? a : 0; }
+      for (let c = 0; c < C - 1; c++) { let a = b3[c]; for (let k = S.st3[c], e = S.st3[c + 1]; k < e; k++) a += h2[S.src3[k]] * S.w3[k]; upd[c] = a; }
+    }
+    step(fx = -1, fy = -1) {
+      const { C, H, W } = this, thr = this.M.aliveThr, s = this.state, n = this.next, nb = this.noiseBuf, fb = this.fireBuf;
+      this.prev.set(s); n.set(s); nb.fill(0);
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const i = y * W + x, base = i * C;
+        const fire = this.fireRate >= 1 ? 1 : (this.rand() <= this.fireRate ? 1 : 0);
+        fb[i] = fire;
+        if (!(fire && s[base] > thr)) continue;
+        this.forwardCell(s, x, y, false);
+        for (let c = 0; c < C - 1; c++) {
+          const z = this.noise ? this.gauss() * this.sigma : 0;
+          nb[i * (C - 1) + c] = z;
+          n[base + 1 + c] = s[base + 1 + c] + (this.upd[c] + z);
+        }
+      }
+      this.trace.input.set(this.dirty); this.trace.nInput = 0;
+      for (let i = 0; i < H * W; i++) this.trace.nInput += this.dirty[i];
+      this.dirty.fill(0);
+      this.state = n; this.next = s; this.trace.t = this.t; this.t++;
+      if (fx >= 0) this.retrace(fx, fy);
+    }
+    retrace(fx, fy) {
+      const { C, H, W } = this, T = this.trace, s = this.prev, i = fy * W + fx, b = i * C;
+      this.forwardCell(s, fx, fy);
+      T.x = fx; T.y = fy; T.alive = s[b] > this.M.aliveThr ? 1 : 0; T.fire = this.fireBuf[i]; T.gate = T.alive & T.fire;
+      T.h1pre.set(this.h1pre); T.h1.set(this.h1); T.h2pre.set(this.h2pre); T.h2.set(this.h2); T.upd.set(this.upd);
+      for (let c = 0; c < C - 1; c++) { T.noise[c] = this.noiseBuf[i * (C - 1) + c]; T.gated[c] = T.gate * (this.upd[c] + T.noise[c]); }
+      for (let tap = 0; tap < 9; tap++) {
+        const yy = fy + ((tap / 3) | 0) - 1, xx = fx + (tap % 3) - 1, ok = yy >= 0 && yy < H && xx >= 0 && xx < W;
+        T.inGrid[tap] = ok ? 1 : 0;
+        for (let c = 0; c < C; c++) T.patch[tap * C + c] = ok ? s[(yy * W + xx) * C + c] : 0;
+      }
+      T.old.set(s.subarray(b, b + C)); T.nw.set(this.state.subarray(b, b + C));
+    }
+    load(buf) { this.state.set(buf); this.t = 0; }
+  }
+  return { CH_NAMES, DIRS, ARROW, L1_GROUPS, L2_GROUPS, GROUP_LABEL, decodeModel, sparsify, analyse, check,
+           G, CH, CH_IMG, CH_SC, CH_PUB, CH_SCN, CH_F, CH_MV, CH_GO, CH_CLK, CH_TRL, CH_VS, CH_MXS, CH_EAT,
+           WALL, GROUND, FOOD, BIG, STEP, TBIG, MPIN, PER, CU, idx, inside, World, CA };
+})();
+// </CA-CORE>
+
+
+// =====================================================================================================
+// §2  constants: semantic text, palette
+// =====================================================================================================
+const { CH_NAMES, DIRS, ARROW, GROUP_LABEL, PER, CU, BIG, STEP, TBIG, MPIN, CH_F, CH_CLK, CH_SC, CH_TRL, CH_EAT, CH_GO, CH_MV } = CACore;
+const P = PER, D = CACore.G, C = CACore.CH;
+const $ = id => document.getElementById(id);
+const hex = h => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
+// palette: arrays mutated IN PLACE by setTheme() so every user of them follows the light / dark switch
+const THEMES = {
+  dark: { BG: '#0c0d0f', BASE: '#33373e', NEG: '#5f9fd9', POS_W: '#d9a25f', NEG_W: '#5f9fd9', PADC: '#4a3628', STRUCT: '#8d8a84', INK: '#d9d6cf', GATE_SHUT: '#c0573a',
+          UNREAD: '#1c1e22', DEADTAP: '#3a2e44', EVT: '#e0a04a', SRC: '#ff5ea8', WB: '#39e6b0', RIM: '#565b64' },
+  light: { BG: '#f6f4ef', BASE: '#d3cec4', NEG: '#1f5fa8', POS_W: '#b8660b', NEG_W: '#1f5fa8', PADC: '#d9bfa8', STRUCT: '#6b6862', INK: '#1d1d1b', GATE_SHUT: '#b2401f',
+          UNREAD: '#ebe7de', DEADTAP: '#d8cce0', EVT: '#c27a12', SRC: '#c8106a', WB: '#0a9e74', RIM: '#9d978c' } };
+let theme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+const BG = hex(THEMES[theme].BG), BASE = hex(THEMES[theme].BASE), NEG = hex(THEMES[theme].NEG), POS_W = hex(THEMES[theme].POS_W), NEG_W = hex(THEMES[theme].NEG_W);
+const PADC = hex(THEMES[theme].PADC), STRUCT = hex(THEMES[theme].STRUCT), INK = hex(THEMES[theme].INK), GATE_SHUT = hex(THEMES[theme].GATE_SHUT), UNREAD = hex(THEMES[theme].UNREAD), DEADTAP = hex(THEMES[theme].DEADTAP), EVT = hex(THEMES[theme].EVT);
+const SRC = hex(THEMES[theme].SRC), WB = hex(THEMES[theme].WB), RIM = hex(THEMES[theme].RIM);
+const PAL = { BG, BASE, NEG, POS_W, NEG_W, PADC, STRUCT, INK, GATE_SHUT, UNREAD, DEADTAP, EVT, SRC, WB, RIM };
+const CH_GROUPS = CH_NAMES.map((n, c) => [n, c, c, n]);           // every channel is its own group
+const ACC = { IMG: '#d9d6cf', SC: '#7fbf9a', PUB: '#a3d4b4', SCN: '#5f9f7f', F: '#e8c45a', MV: '#c9a86a', GO: '#f0a050', CLK: '#d0b15f', TRL: '#a48ad8',
+  VS: '#6fa8c7', MXS: '#8fb8d8', EAT: '#d06060', world: '#bdb9b0', eat: '#d06060', clock: '#d0b15f', trail: '#a48ad8', field: '#7fbf9a', worth: '#6fa8c7',
+  dead: '#4a4038', fkeep: '#e8c45a', clearGO: '#8d8a84', decide: '#f0c070', clearF: '#8d8a84', mv: '#c9a86a', back: '#e09060', handover: '#f5d04a',
+  eating: '#e07070', unused: '#3a3d42', other: '#ff5555' };
+for (const k in ACC) ACC[k] = hex(ACC[k]);
+const ACC_DARK = Object.fromEntries(Object.entries(ACC).map(([k, v]) => [k, v.slice()]));
+function themePalette(t) {     // in place: dark = as designed; light = the same hues, darker so they read on off-white
+  for (const k in PAL) { const v = hex(THEMES[t][k]); for (let q = 0; q < 3; q++) PAL[k][q] = v[q]; }
+  for (const k in ACC) for (let q = 0; q < 3; q++) ACC[k][q] = t === 'light' ? ACC_DARK[k][q] * 0.62 : ACC_DARK[k][q];
+}
+themePalette(theme);
+const chName = c => CH_NAMES[c], chGroup = c => CH_NAMES[c];
+const CH_TEXT = {
+  IMG: 'the world: 0.0 wall (not a cell, never computes), 0.5 ground, 1.0 food. Written only by the page tools; never by the network (split [1, 11]). Alive test: IMG > 0.1.',
+  SC: `the field ("smell"): SC ← max(PUB, SCN) − ${STEP}, pinned to ${BIG} on uneaten food. Changes only on the field counts 2, 14, 26, 38.`,
+  PUB: `what this cell broadcasts, every step: max(SC, ${TBIG} − TRL) − 80·F.`, SCN: 'the largest PUB of the 4 neighbours, every step (max-of-4 built from ReLUs).',
+  F: 'the blob: 1 where a blob cell is. Only the handover (give / take) and eating change it; a cell can be given away only to the cell that takes it on the same step.',
+  MV: 'move countdown 0..2: a cell that just arrived does not decide again for 2 periods (counts down at count 0).',
+  GO: '"I am going now": set by the decision (counts 3, 15, 27, 39), copied back along the body (counts 4–10), used by the handover (11, 23, 35, 47).',
+  CLK: `the clock: 0, 10, … ${CU * (P - 1)}, back to 0 (count = CLK/10, period ${P}). Every cell counts alone; they agree because all add 10 every step.`,
+  TRL: `trail: ${TBIG} under the blob, −40 per field update after it leaves (set on the field counts). Recently visited ground broadcasts less, so with no food the blob explores.`,
+  VS: 'what this square is worth to move onto: PUB (0 on walls) + 80 if occupied + 80 footprint glow + 20 surface tension. Every step.',
+  MXS: 'the largest VS of the 4 neighbours, every step.', EAT: `latch: ${MPIN} once a blob cell has reached this food; eaten food stops pinning SC.` };
+const G_TEXT = {
+  world: 'ramps on IMG (self and the 4 neighbours): open ground / is food.', eat: 'reads the EAT latch.',
+  clock: 'clock windows (4 L1 units each: rises at c − 0.5, falls at c + 0.5 counts): the move, decide, propagate and field counts per direction, and count 0.',
+  trail: 'reads TRL: old value (to replace it), the decay relu(TRL − 40), and "fresh" (TRL within 6.5 steps of 20000).',
+  F: 'F read back as a clean 0/1: self, each neighbour, "≥ 2 blob neighbours", and F.near (self + 4 neighbours).',
+  field: 'SC / PUB / SCN: old values, pub.src = relu(20000 − TRL − SC), max-of-4 on the neighbours\' PUB, sc.higher, and the ± food pin.',
+  worth: 'VS / MXS: old values, max-of-4 on the neighbours\' VS, better = MXS − PUB > 10, best.d = VS[neighbour d] ≥ MXS − 10.',
+  MV: 'MV ≥ 1, MV ≥ 2 and the old value.', GO: 'GO read back as 0/1 (self, each neighbour, at the far-side source), and stuck = F ∧ ¬GO (self and neighbours).',
+  dead: 'these 36 units (follows.*, side.*, land.*) compute a value but have NO outgoing weights: nothing downstream reads them. They hold the only diagonal taps, so no diagonal information reaches the state.',
+  clockL2: 'tick and clk.hi: CLK += 10 − 475·tick − relu(CLK − 465).', fkeep: 'AND(F, open) → F, and +80 into VS (occupied).',
+  clearGO: 'subtract the old GO so the update replaces it.', clearF: 'subtract the old F.', decide: 'AND(F, open_d, ¬F_d, best_d, better, decide-window_d, ¬MV≥1) → GO: the decision, one per direction.',
+  mv: 'MV countdown and its old value.', back: 'GO.keep.d = AND(GO, propagate-window_d); GO.back.d = AND(F, F_d, GO_d, ¬GO, window): the intent travels one cell back along the body per count.',
+  handover: 'F.give.d = AND(F, GO, move-window_d, ¬stuck ahead) → F −1; F.take.d = AND(GO from the far side, move-window_d, ¬stuck, open) → F +1, MV +2. One decision read by both cells: mass is conserved.',
+  eating: 'eat = latch EAT on food beside the blob; F.eat = AND(food, F.near, ¬eaten, ¬F, ¬move count) → F +1: the blob grows by one cell per food cell.',
+  unused: 'all-zero weights and bias: computes nothing.' };
+const SHORT = { world: 'world', eat: 'EAT', clock: 'clock windows', trail: 'trail', F: 'F readers', field: 'field', worth: 'worth', MV: 'MV', GO: 'GO / stuck',
+  dead: 'dead ends', fkeep: 'F.keep', clearGO: 'clear GO', decide: 'GO decide', clearF: 'clear F', mv: 'MV count', back: 'GO back', handover: 'give / take',
+  eating: 'eating', unused: 'unused', other: 'other' };
+const phaseWord = k => k % 12 === 2 ? 'the field steps' : k % 12 === 3 ? `every cell decides ${ARROW[DIRS[(k / 12) | 0]]}` : k % 12 === 11 ? `the blob moves ${ARROW[DIRS[(k / 12) | 0]]}`
+  : k % 12 < 2 ? (k === 0 ? 'MV counts down' : 'catching up') : 'the intent travels back';
+const TAP_ARROW = ['↖', '↑', '↗', '←', '', '→', '↙', '↓', '↘'];
+const PHASES = ['input', 'gather', 'L1 conv', 'ReLU', 'L2 1×1', 'ReLU', 'L3 1×1', 'gate', 'residual', 'recolour'];
+const SPEEDS = [[8, 0.25], [6.4, 0.5], [5.2, 1], [4, 2], [3.2, 5], [2.6, 20], [2, 60], [1.6, 120], [1.2, 240], [1, 480], [0.7, 960], [0.5, 1920], [0.5, Infinity]];   // [s per phase (twice the earlier pace), run rate in steps/s; Infinity = 64 steps/frame within the CPU budget]
+const MAXSPF = 64;
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const fmt = v => {      // up to 4 significant digits, trailing zeros trimmed, integers stay integers (0.10000000149011612 → 0.1)
+  if (typeof v !== 'number') v = +v; if (!isFinite(v)) return String(v); if (Number.isInteger(v)) return String(v);
+  const a = Math.abs(v); if (a >= 1e7 || a < 1e-4) return v.toExponential(3).replace(/\.?0+e/, 'e').replace('e+', 'e');
+  return String(parseFloat(v.toPrecision(4))); };
+const banner = msg => { const b = $('banner'); b.style.display = 'block'; b.textContent += (b.textContent ? '\n' : '') + msg; };
+
+// =====================================================================================================
+// §3  load the model
+// =====================================================================================================
+let M, S, A, ca;
+try {
+  const g = window.BLOB_MODEL_GRAPH;
+  M = CACore.decodeModel(g); S = CACore.sparsify(M); A = CACore.analyse(M, S);
+  const errs = CACore.check(M, S, A);
+  if (errs.length) banner('Model / label mismatch — the semantic labels may not describe this model:\n• ' + errs.join('\n• '));
+} catch (e) { banner('Could not load ../models/model-graph.js (' + e.message + '). Serve the repository folder over http.'); throw e; }
+if (M.C !== C) banner(`model has ${M.C} channels; this page is written for ${C}`);
+ca = new CACore.CA(M, S, D, D);
+const world = new CACore.World();
+const H1 = M.H1, H2 = M.H2, NNZ = [S.w1.length, S.w2.length, S.w3.length];
+const used1 = A.L1.filter(u => u.g !== 'unused').length, used2 = A.L2.filter(u => u.g !== 'unused').length, dead1 = A.L1.filter(u => u.dead).length;
+const nzB = [M.b1, M.b2, M.b3].map(b => b.filter(v => v !== 0).length);
+$('sub').textContent = `3×3 conv → ReLU → 1×1 → ReLU → 1×1 · ${NNZ[0] + NNZ[1] + NNZ[2] + nzB[0] + nzB[1] + nzB[2]} of ${(9 * C * H1 + H1 + H1 * H2 + H2 + H2 * (C - 1) + C - 1).toLocaleString()} numbers non-zero · from models/model-graph.js`;
+$('fireTxt').innerHTML = `fire_rate is fixed at <b style="color:var(--ink);font-weight:400">${ca.fireRate}</b> (read-only, as the demo feeds it): a handover is one decision read by the giving and the taking cell on the same step; if either skipped that step a cell would be lost or duplicated.`;
+
+// =====================================================================================================
+// §4  layout: every node's 3D position
+// =====================================================================================================
+const GC = 0.17, GX = -12.8, GL = GX - D * GC / 2, GT = D * GC / 2;
+const cellPos = (x, y, out) => out.set(GL + (x + 0.5) * GC, GT - (y + 0.5) * GC, 0);
+const slot = c => [c % 4, (c / 4) | 0];                           // [IMG SC PUB SCN] / [F MV GO CLK] / [TRL VS MXS EAT]
+const PC = 0.12, TS = 0.5, PX = -6.0;
+const tilePos = (c, out) => { const [col, row] = slot(c); return out.set(PX + (col - 1.5) * TS, 0.66 - row * 0.66, 0); };
+const _tp = new THREE.Vector3();
+const patchCellPos = (c, tap, out) => { tilePos(c, _tp); return out.set(_tp.x + ((tap % 3) - 1) * PC, _tp.y - (((tap / 3) | 0) - 1) * PC, 0); };
+const OS = 0.42, DX = 9.4, GATEX = 11.3, NX = 13.2;
+const outPos = (cx, c, out) => { const [col, row] = slot(c); return out.set(cx + (col - 1.5) * OS, 0.55 - row * 0.55, 0); };
+const DIAL = { x: PX, y: -2.95, r: 0.85 };
+const L1_BANDS = [[['world', 11]], [['eat', 3]], [['clock', 16]], [['trail', 5]], [['F', 9]], [['field', 8]], [['worth', 9]], [['MV', 6]], [['GO', 10]], [['dead', 12]], [['unused', 11]], [['other', 10]]];
+const L2_BANDS = [[['clock', 2]], [['trail', 4]], [['fkeep', 1]], [['field', 7]], [['worth', 5]], [['clearGO', 2]], [['decide', 4]], [['clearF', 2]], [['mv', 3]], [['back', 8]], [['handover', 8]], [['eating', 2]], [['unused', 13]], [['other', 10]]];
+function layoutHidden(units, bands, cx, sp) {     // one group per row band, each a grid of `cols` units in index order; centred at (cx, 0)
+  const loc = [], boxes = []; let y = 0, w = 0;
+  for (const band of bands) {
+    let x = 0, bh = 0;
+    for (const [g, cols] of band) {
+      const us = units.filter(u => u.g === g); if (!us.length) continue;
+      us.forEach((u, i) => { loc[u.h ?? u.j] = [x + (i % cols) * sp, y + ((i / cols) | 0) * sp]; });
+      const rows = Math.ceil(us.length / cols), gw = Math.min(cols, us.length) * sp;
+      boxes.push({ g, x0: x, y0: y, x1: x + gw - sp, y1: y + (rows - 1) * sp, units: us });
+      x += gw + 0.3; bh = Math.max(bh, rows * sp);
+    }
+    if (bh) { w = Math.max(w, x - 0.3); y += bh + 0.26; }
+  }
+  const h = y - 0.26, ox = cx - w / 2, oy = h / 2;
+  const pos = loc.map(p => p && new THREE.Vector3(ox + p[0] + sp / 2, oy - p[1] - sp / 2, 0));
+  for (const b of boxes) { b.x0 += ox; b.x1 += ox + sp; b.y0 = oy - b.y0; b.y1 = oy - b.y1 - sp; }
+  return { pos, boxes, w, h };
+}
+const L1X = -0.4, L2X = 5.5;
+const LY1 = layoutHidden(A.L1, L1_BANDS, L1X, 0.19), LY2 = layoutHidden(A.L2, L2_BANDS, L2X, 0.25);
+const IN = c => c, NL1 = h => C + h, NL2 = j => C + H1 + j, ND = c => C + H1 + H2 + c - 1, NN_ = c => C + H1 + H2 + C - 1 + c;
+const GATE = C + H1 + H2 + 2 * C - 1, NNODES = GATE + 1;
+const nodePos = new Array(NNODES);
+for (let c = 0; c < C; c++) { nodePos[IN(c)] = tilePos(c, new THREE.Vector3()); nodePos[NN_(c)] = outPos(NX, c, new THREE.Vector3()); }
+for (let c = 1; c < C; c++) nodePos[ND(c)] = outPos(DX, c, new THREE.Vector3());
+for (let h = 0; h < H1; h++) nodePos[NL1(h)] = LY1.pos[h];
+for (let j = 0; j < H2; j++) nodePos[NL2(j)] = LY2.pos[j];
+nodePos[GATE] = new THREE.Vector3(GATEX, 0, 0);
+const nodeGroup = id => id < C ? chGroup(id) : id < C + H1 ? A.L1[id - C].g : id < C + H1 + H2 ? A.L2[id - C - H1].g
+  : id < GATE ? chGroup(id < NN_(0) ? id - (C + H1 + H2) + 1 : id - NN_(0)) : 'gate';
+const PANEL_TOP = Math.max(D * GC, LY1.h, LY2.h) / 2 + 0.2;
+const INPUT_ANCHOR = new THREE.Vector3(GL + 0.1, GT + 0.15, 0.6);   // the world's top-left corner, under its title
+
+// =====================================================================================================
+// §5  scene: renderer, camera, meshes
+// =====================================================================================================
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });    // transparent canvas: the page background (body) and the layer headers show beneath
+renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.setClearColor(0x000000, 0);
+$('stage').appendChild(renderer.domElement);
+const labelRenderer = new CSS2DRenderer({ element: $('labels') });
+const backLabelRenderer = new CSS2DRenderer({ element: $('labelsBack') });   // the big layer headers, drawn under the canvas
+const scene = new THREE.Scene(), headerScene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 400);    // near follows the orbit distance every frame (down to 0.001): zoom as close as you like
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = 0.08; controls.minDistance = 0.02; controls.maxDistance = 250; controls.zoomToCursor = true;
+const HOME = { pos: new THREE.Vector3(-1, 5, 40), tgt: new THREE.Vector3(-1.8, 0, 0) };
+camera.position.copy(HOME.pos); controls.target.copy(HOME.tgt);
+const tmpC = new THREE.Color(), tmpM = new THREE.Matrix4(), tmpV = new THREE.Vector3(), tmpV2 = new THREE.Vector3();
+const setRGB = (mesh, i, r, g, b) => { tmpC.setRGB(r, g, b, THREE.SRGBColorSpace); mesh.setColorAt(i, tmpC); };
+function instanced(geo, n, place) {
+  const m = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ color: 0xffffff }), n);
+  for (let i = 0; i < n; i++) { place(i, tmpM); m.setMatrixAt(i, tmpM); setRGB(m, i, ...BASE); }
+  m.instanceMatrix.needsUpdate = true; scene.add(m); return m;
+}
+const gridMesh = instanced(new THREE.BoxGeometry(GC * 0.95, GC * 0.95, 0.02), D * D, (i, m) => m.makeTranslation(cellPos(i % D, (i / D) | 0, tmpV)));
+const frameGeo = s => new THREE.EdgesGeometry(new THREE.PlaneGeometry(s, s));
+const focusFrame = new THREE.LineSegments(frameGeo(GC * 1.06), new THREE.LineBasicMaterial({ color: 0xe0462a }));
+const plus = [[-1.5, -0.5], [-1.5, 0.5], [-0.5, -1.5], [-0.5, 1.5], [0.5, -1.5], [0.5, 1.5], [1.5, -0.5], [1.5, 0.5],
+  [-0.5, -1.5], [0.5, -1.5], [-1.5, -0.5], [1.5, -0.5], [-1.5, 0.5], [1.5, 0.5], [-0.5, 1.5], [0.5, 1.5]];
+const hoodFrame = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(plus.map(([x, y]) => new THREE.Vector3(x * GC, y * GC, 0))),
+  new THREE.LineBasicMaterial({ color: 0x2b6cb0 }));        // the von Neumann "plus": the only taps that reach the state
+const evtFrame = new THREE.LineSegments(frameGeo(GC * 1.6), new THREE.LineBasicMaterial({ color: 0xe0a04a, transparent: true, opacity: 0 }));
+scene.add(focusFrame, hoodFrame, evtFrame);
+const gridPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+const patchMesh = instanced(new THREE.BoxGeometry(PC * 0.9, PC * 0.9, 0.02), 9 * C, (i, m) => m.makeTranslation(patchCellPos((i / 9) | 0, i % 9, tmpV)));
+const sph = r => new THREE.SphereGeometry(r, 12, 8);
+const l1Mesh = instanced(sph(0.055), H1, (i, m) => m.makeTranslation(nodePos[NL1(i)]).scale(tmpV.setScalar(A.L1[i].g === 'unused' ? 0.45 : A.L1[i].dead ? 0.75 : 1)));
+const l2Mesh = instanced(sph(0.095), H2, (i, m) => m.makeTranslation(nodePos[NL2(i)]).scale(tmpV.setScalar(A.L2[i].g === 'unused' ? 0.45 : 1)));
+const dMesh = instanced(sph(0.1), C - 1, (i, m) => m.makeTranslation(nodePos[ND(i + 1)]));
+const nMesh = instanced(new THREE.BoxGeometry(0.28, 0.28, 0.02), C, (i, m) => m.makeTranslation(nodePos[NN_(i)]));
+// rims: a slightly larger back-face copy of every node, in a fixed line colour, so a node stays visible even when its value is 0 or it is out of focus
+const rimMat = new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(...RIM, THREE.SRGBColorSpace), side: THREE.BackSide });
+const rims = [[l1Mesh, 1.3], [l2Mesh, 1.22], [dMesh, 1.2]].map(([m, k]) => { const r = new THREE.InstancedMesh(m.geometry.clone().scale(k, k, k), rimMat, m.count);
+  r.instanceMatrix = m.instanceMatrix; r.frustumCulled = false; scene.add(r); return r; });
+const nRim = new THREE.InstancedMesh(new THREE.BoxGeometry(0.32, 0.32, 0.01), rimMat, C); nRim.instanceMatrix = nMesh.instanceMatrix; nRim.position.z = -0.012; scene.add(nRim);
+const gateMat = new THREE.MeshBasicMaterial({ color: 0xd9d6cf, transparent: true, opacity: 0.1, side: THREE.DoubleSide, depthWrite: false });
+const gateMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.45, 1.8), gateMat); gateMesh.position.set(GATEX, -0.3, 0); scene.add(gateMesh);
+const gateEdge = new THREE.LineSegments(new THREE.EdgesGeometry(gateMesh.geometry), new THREE.LineBasicMaterial({ color: 0x6f6d68 }));
+gateEdge.position.copy(gateMesh.position); scene.add(gateEdge);
+const ch0Slot = new THREE.LineSegments(frameGeo(0.24), new THREE.LineBasicMaterial({ color: 0x3a3d42 })); outPos(DX, 0, ch0Slot.position); scene.add(ch0Slot);
+// the clock dial: 48 counts; tick colour = what happens on that count (field / decide / intent travels back / move)
+const dial = new THREE.Group(); dial.position.set(DIAL.x, DIAL.y, 0); scene.add(dial);
+const DIAL_COL = k => k % 12 === 2 ? 0x7fbf9a : k % 12 === 3 ? 0xf0c070 : k % 12 === 11 ? 0xf5d04a : (k % 12 >= 4 && k % 12 <= 10) ? 0x6b5a7a : k === 0 ? 0xd9d6cf : 0x3a3d42;
+{ const pts = [], cols = [];
+  for (let k = 0; k < P; k++) { const a = Math.PI / 2 - 2 * Math.PI * k / P, r0 = k % 12 === 11 || k % 12 === 3 || k % 12 === 2 ? DIAL.r * 0.66 : DIAL.r * 0.84;
+    pts.push(new THREE.Vector3(Math.cos(a) * r0, Math.sin(a) * r0, 0), new THREE.Vector3(Math.cos(a) * DIAL.r, Math.sin(a) * DIAL.r, 0));
+    const c = new THREE.Color(DIAL_COL(k)); cols.push(c.r, c.g, c.b, c.r, c.g, c.b); }
+  const geo = new THREE.BufferGeometry().setFromPoints(pts); geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+  dial.add(new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ vertexColors: true }))); }
+const hand = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, DIAL.r * 0.95, 0)]), new THREE.LineBasicMaterial({ color: 0xd0b15f }));
+dial.add(hand);
+const handDot = new THREE.Mesh(new THREE.CircleGeometry(0.07, 20), new THREE.MeshBasicMaterial({ color: 0xd0b15f })); handDot.position.y = DIAL.r * 0.95; hand.add(handDot);
+// =====================================================================================================
+// §6  connections: every non-zero weight + the structural paths, one merged line geometry, one particle system
+// =====================================================================================================
+const K_GATHER = 0, K_W1 = 1, K_W2 = 2, K_W3 = 3, K_GATEIN = 4, K_DNEW = 5, K_RES = 6, K_CH0 = 7, K_RET = 8, K_NB = 9, K_INPUT = 10;
+const KIND_PHASE = [1, 2, 4, 6, 7, 8, 8, 8, 9, 9, 0];
+const conns = [];
+const addConn = o => { conns.push(o); return conns.length - 1; };
+for (let h = 0; h < H1; h++) for (let k = S.st1[h]; k < S.st1[h + 1]; k++)
+  addConn({ k: K_W1, src: IN(S.ch1[k]), dst: NL1(h), w: S.w1[k], tap: S.tap1[k], ch: S.ch1[k], a: S.ch1[k], b: h, dead: A.L1[h].dead });
+for (let j = 0; j < H2; j++) for (let k = S.st2[j]; k < S.st2[j + 1]; k++) addConn({ k: K_W2, src: NL1(S.src2[k]), dst: NL2(j), w: S.w2[k], a: S.src2[k], b: j });
+for (let c = 0; c < C - 1; c++) for (let k = S.st3[c]; k < S.st3[c + 1]; k++) addConn({ k: K_W3, src: NL2(S.src3[k]), dst: ND(c + 1), w: S.w3[k], a: S.src3[k], b: c + 1 });
+const usedTaps = [...new Set(A.L1.filter(u => !u.dead).flatMap(u => u.ins.map(e => e.tap)))].sort((a, b) => a - b);   // taps that can reach the state (dead ends excluded)
+for (const tap of usedTaps) addConn({ k: K_GATHER, src: -1, dst: -1, w: 1, tap });
+addConn({ k: K_GATEIN, src: IN(0), dst: GATE, w: 1 });
+for (let c = 1; c < C; c++) addConn({ k: K_DNEW, src: ND(c), dst: NN_(c), w: 1, ch: c });
+for (let c = 1; c < C; c++) addConn({ k: K_RES, src: IN(c), dst: NN_(c), w: 1, ch: c });
+addConn({ k: K_CH0, src: IN(0), dst: NN_(0), w: 1, ch: 0 });
+addConn({ k: K_RET, src: -1, dst: -1, w: 1 });
+for (const tap of usedTaps) if (tap !== 4) addConn({ k: K_NB, src: -1, dst: -1, w: 1, tap: 8 - tap });   // the cell I read via tap t reads me via 8 − t
+const INPUT_CONN = addConn({ k: K_INPUT, src: -1, dst: -1, w: 1 });
+const NC = conns.length, SEG = 14;
+conns.forEach(cn => { cn.key = cn.k + ':' + (cn.k >= K_W1 && cn.k <= K_W3 ? nodeGroup(cn.dst) : ''); });
+const inAdj = Array.from({ length: NNODES }, () => []), outAdj = Array.from({ length: NNODES }, () => []);
+conns.forEach((cn, i) => { if (cn.src >= 0) { outAdj[cn.src].push([cn.dst, i]); inAdj[cn.dst].push([cn.src, i]); } });
+for (let c = 1; c < C; c++) { outAdj[GATE].push([NN_(c), -1]); inAdj[NN_(c)].push([GATE, -1]); }
+const groupBox = (layer, g) => (layer === 1 ? LY1 : LY2).boxes.find(b => b.g === g);
+const gcY = (layer, g) => { const b = groupBox(layer, g); return b ? (b.y0 + b.y1) / 2 : 0; };
+const cp = new Float32Array(NC * 12);
+function setCtrl(i, p0, p1, p2, p3) { const o = i * 12; [p0, p1, p2, p3].forEach((p, k) => { cp[o + 3 * k] = p.x; cp[o + 3 * k + 1] = p.y; cp[o + 3 * k + 2] = p.z; }); }
+const V = () => new THREE.Vector3(), q0 = V(), q1 = V(), q2 = V(), q3 = V();
+function bundled(i, a, b, ya, yb, za = 0.3) { const d = b.x - a.x; setCtrl(i, a, q1.set(a.x + d * 0.42, a.y + (ya - a.y) * 0.5, za), q2.set(b.x - d * 0.42, b.y + (yb - b.y) * 0.5, za), b); }
+const focus = { x: 12, y: 9 }, evt = { i: -1, t: -10 };
+const geo = { x: focus.x, y: focus.y };     // the traced cell (focus, or the sweep cell while the sweep runs): gather, return and neighbour arcs start here
+function geomFor(i) {
+  const cn = conns[i];
+  switch (cn.k) {
+    case K_W1: return bundled(i, patchCellPos(cn.ch, cn.tap, q0), q3.copy(nodePos[cn.dst]), nodePos[IN(cn.ch)].y, gcY(1, A.L1[cn.b].g));
+    case K_W2: return bundled(i, q0.copy(nodePos[cn.src]), q3.copy(nodePos[cn.dst]), gcY(1, A.L1[cn.a].g), gcY(2, A.L2[cn.b].g));
+    case K_W3: return bundled(i, q0.copy(nodePos[cn.src]), q3.copy(nodePos[cn.dst]), gcY(2, A.L2[cn.a].g), nodePos[cn.dst].y);
+    case K_DNEW: return bundled(i, q0.copy(nodePos[cn.src]), q3.copy(nodePos[cn.dst]), nodePos[cn.src].y, nodePos[cn.dst].y, 0.1);
+    case K_RES: case K_CH0: { patchCellPos(cn.ch, 4, q0); q3.copy(nodePos[cn.dst]); const lo = -PANEL_TOP - 0.9 - (cn.ch % 4) * 0.05;
+      return setCtrl(i, q0, q1.set(q0.x + 5, lo, -1.4), q2.set(q3.x - 4, lo, -1.4), q3); }
+    case K_GATEIN: { patchCellPos(0, 4, q0); q3.set(GATEX, 0.6, 0); const hi = PANEL_TOP + 0.8;
+      return setCtrl(i, q0, q1.set(q0.x + 4, hi, 0.8), q2.set(q3.x - 3, hi, 0.8), q3); }
+    case K_GATHER: { cellPos(geo.x + (cn.tap % 3) - 1, geo.y + ((cn.tap / 3) | 0) - 1, q0); q0.z = 0.02;
+      patchCellPos(0, cn.tap, q3); return setCtrl(i, q0, q1.set(q0.x + 2.2, q0.y, 1.1), q2.set(q3.x - 2.2, q3.y, 1.1), q3); }
+    case K_RET: { q0.set(NX, 0.9, 0); cellPos(geo.x, geo.y, q3); q3.z = 0.03; const hi = PANEL_TOP + 2.6;
+      return setCtrl(i, q0, q1.set(q0.x - 4, hi, 2.6), q2.set(q3.x + 4, hi, 2.6), q3); }
+    case K_NB: { cellPos(geo.x, geo.y, q0); cellPos(geo.x + (cn.tap % 3) - 1, geo.y + ((cn.tap / 3) | 0) - 1, q3);
+      return setCtrl(i, q0, q1.lerpVectors(q0, q3, 0.33).setZ(0.3), q2.lerpVectors(q0, q3, 0.66).setZ(0.3), q3); }
+    case K_INPUT: { q0.copy(INPUT_ANCHOR); if (evt.i >= 0) cellPos(evt.i % D, (evt.i / D) | 0, q3); else q3.copy(q0); q3.z = 0.04;
+      return setCtrl(i, q0, q1.set(q0.x, q0.y, 1.6), q2.set(q3.x, q3.y + 0.6, 1.6), q3); }
+  }
+}
+const NV = NC * SEG * 2;
+const lPos = new Float32Array(NV * 3), lCol = new Float32Array(NV * 3), lBase = new Float32Array(NV), lIso = new Float32Array(NV).fill(1),
+      lPh = new Float32Array(NV), lU = new Float32Array(NV), lDash = new Float32Array(NV);
+const isVivid = cn => cn.k === K_GATHER || cn.k === K_RET || cn.k === K_NB;     // source (cell → patch) and write-back (new state → cell → neighbours) paths
+const maxW = [0, 0, 0, 0]; conns.forEach(cn => { if (cn.k >= K_W1 && cn.k <= K_W3) maxW[cn.k] = Math.max(maxW[cn.k], Math.abs(cn.w)); });
+function writeLine(i) {
+  const o = i * 12, cn = conns[i];
+  for (let s = 0; s < SEG; s++) for (let e = 0; e < 2; e++) {
+    const t = (s + e) / SEG, u = 1 - t, a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, d = t * t * t, v = (i * SEG + s) * 2 + e;
+    for (let k = 0; k < 3; k++) lPos[v * 3 + k] = a * cp[o + k] + b * cp[o + 3 + k] + c * cp[o + 6 + k] + d * cp[o + 9 + k];
+    lU[v] = t;
+  }
+  const isW = cn.k >= K_W1 && cn.k <= K_W3;
+  const col = isW ? (cn.w > 0 ? POS_W : NEG_W) : cn.k === K_INPUT ? EVT : cn.k === K_GATHER ? SRC : cn.k === K_RET || cn.k === K_NB ? WB : cn.k === K_CH0 || cn.k === K_GATEIN ? INK : STRUCT;
+  const base = cn.dead ? 0.035 : isW ? 0.05 + 0.4 * Math.log1p(Math.abs(cn.w)) / Math.log1p(maxW[cn.k]) : cn.k === K_RES ? 0.08 : cn.k === K_INPUT ? (evt.i >= 0 ? 0.5 : 0) : isVivid(cn) ? 0.5 : 0.22;
+  for (let v = i * SEG * 2; v < (i + 1) * SEG * 2; v++) {
+    lCol.set(col, v * 3); lBase[v] = base; lPh[v] = KIND_PHASE[cn.k]; lDash[v] = (cn.k === K_CH0 || cn.k === K_GATEIN || cn.k === K_RET || cn.dead) ? 1 : 0; }
+}
+for (let i = 0; i < NC; i++) { geomFor(i); writeLine(i); }
+const lineGeo = new THREE.BufferGeometry();
+const lAttr = (name, arr, n) => { const a = new THREE.BufferAttribute(arr, n); lineGeo.setAttribute(name, a); return a; };
+const linePosA = lAttr('position', lPos, 3), lineColA = lAttr('aCol', lCol, 3), lineBaseA = lAttr('aBase', lBase, 1);
+const lineIsoA = lAttr('aIso', lIso, 1); lAttr('aPh', lPh, 1); lAttr('aU', lU, 1); lAttr('aDash', lDash, 1);
+const lineUni = { uPhase: { value: 0 }, uRun: { value: 0 } };
+const lineMat = new THREE.ShaderMaterial({ uniforms: lineUni, transparent: true, depthWrite: false,
+  vertexShader: `attribute vec3 aCol; attribute float aBase; attribute float aIso; attribute float aPh; attribute float aU; attribute float aDash;
+    uniform float uPhase; uniform float uRun; varying vec3 vCol; varying float vA; varying float vU; varying float vDash;
+    void main() { float act = uRun > 0.5 ? 0.6 : (abs(aPh - uPhase) < 0.5 ? 1.0 : 0.0);
+      vA = aBase * aIso * (1.0 + 1.3 * act); vCol = aCol; vU = aU; vDash = aDash;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `varying vec3 vCol; varying float vA; varying float vU; varying float vDash;
+    void main() { if (vDash > 0.5 && fract(vU * 70.0) > 0.55) discard; gl_FragColor = vec4(vCol, min(vA, 0.95)); }` });
+const lines = new THREE.LineSegments(lineGeo, lineMat); lines.frustumCulled = false; lineMat.visible = false; scene.add(lines);   // picking only
+// display: LineSegments2 ribbons in four width tiers (|w| tertiles of each layer, and the structural paths), normal blending.
+// LineMaterial converts vertex colours to sRGB on output, so it is fed LINEAR colours (sRGB input would come out pale / grey).
+const FAT_W = [1, 1.8, 3, 1.4], FAT_A = [0.16, 0.26, 0.38, 0.3];   // width (px) and opacity per tier
+const tierOf = cn => cn.k < K_W1 || cn.k > K_W3 ? 3 : Math.min(2, Math.floor(3 * Math.log1p(Math.abs(cn.w)) / Math.log1p(maxW[cn.k]) - 1e-9));
+const fat = FAT_W.map((w, t) => {
+  const idx = []; conns.forEach((cn, i) => { if (tierOf(cn) === t) idx.push(i); });
+  const geo = new LineSegmentsGeometry(), pos = new Float32Array(idx.length * SEG * 6), col = new Float32Array(idx.length * SEG * 6);
+  const mat = new LineMaterial({ linewidth: w, vertexColors: true, transparent: true, opacity: FAT_A[t], depthWrite: false, worldUnits: false });   // normal blending: hues stay amber / blue
+  const obj = new LineSegments2(geo, mat); obj.frustumCulled = false; scene.add(obj);
+  return { idx, geo, pos, col, mat, obj };
+});
+function fatPositions(t) { const F = fat[t]; F.idx.forEach((i, n) => F.pos.set(lPos.subarray(i * SEG * 6, (i + 1) * SEG * 6), n * SEG * 6)); F.geo.setPositions(F.pos); F.geo.setColors(F.col); }
+const toLin = c => c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+const BGL = BG.map(toLin);
+const lev = new Float32Array(10);
+function stepLev(dt) { let moving = false; const k = reduceMotion ? 1 : 1 - Math.exp(-dt * 3.5);     // per-phase emphasis fades in / out (~0.3 s), never a hard cut
+  for (let p = 0; p < 10; p++) { const t = runMode ? 0.6 : p === phase ? 1 : 0, d = t - lev[p]; if (Math.abs(d) > 0.004) { lev[p] += d * k; moving = true; } else lev[p] = t; } return moving; }
+function fatColours() {
+  for (const F of fat) { const a = F.geo.attributes.instanceColorStart; const arr = a ? a.data.array : F.col;
+    F.idx.forEach((i, n) => { const cn = conns[i], on = lev[KIND_PHASE[cn.k]], v0 = i * SEG * 2, iso = lIso[v0];
+      let k = Math.min(1, iso) * (iso > 1 ? 1 : 0.7 + 0.3 * on);         // active phase / isolated path: full hue; else 70 %; faded: toward the background
+      if (cn.dead) k *= 0.45; if (lBase[v0] === 0) k = 0;                  // dead ends stay faint; the input arc only exists after an edit
+      for (let sg = 0; sg < SEG; sg++) { const o = (n * SEG + sg) * 6, dash = lDash[v0] && sg % 2 ? 0 : 1;
+        for (let q = 0; q < 3; q++) arr[o + q] = arr[o + 3 + q] = BGL[q] + (toLin(lCol[v0 * 3 + q]) - BGL[q]) * k * dash; } });
+    if (a) a.data.needsUpdate = true; }
+}
+fat.forEach((F, t) => fatPositions(t));       // colours are filled by the main loop (fatPhase = −1)
+// ---- overview: one AGGREGATE strand per (layer, source group, target group, sign); no scene labels (tooltip / click say what it is).
+// Each aggregate stands only for real non-zero weights (its count). Dead-end units have no outgoing weights, so they never feed an aggregate to L2.
+const aggs = (() => {
+  const m = new Map();
+  for (const cn of conns) { if (cn.k < K_W1 || cn.k > K_W3) continue;
+    const sg = cn.k === K_W1 ? 'ch:' + chName(cn.ch) : cn.k === K_W2 ? 'l1:' + A.L1[cn.a].g : 'l2:' + A.L2[cn.a].g;
+    const dg = cn.k === K_W1 ? 'l1:' + A.L1[cn.b].g : cn.k === K_W2 ? 'l2:' + A.L2[cn.b].g : 'd:' + chName(cn.b);
+    const key = cn.k + '|' + sg + '|' + dg + '|' + (cn.w > 0 ? '+' : '−');
+    let a = m.get(key); if (!a) m.set(key, a = { n: 0, sw: 0, pos: cn.w > 0, k: cn.k, sg, dg, src: V(), dst: V(), dead: true, ids: new Set() });
+    a.n++; a.sw += Math.abs(cn.w); a.dead = a.dead && !!cn.dead; a.src.add(cn.k === K_W1 ? tilePos(cn.ch, tmpV) : nodePos[cn.src]); a.dst.add(nodePos[cn.dst]); a.ids.add(cn.src); a.ids.add(cn.dst); }
+  return [...m.values()].map(a => { a.src.multiplyScalar(1 / a.n); a.dst.multiplyScalar(1 / a.n); return a; });
+})();
+const aggMax = Math.max(...aggs.map(a => a.sw));
+const aggFat = aggs.map(a => {
+  const d = a.dst.x - a.src.x, c = (a.pos ? POS_W : NEG_W).map(toLin), off = a.pos ? 0.05 : -0.05, pos = [], col = [];
+  const P = t => { const u = 1 - t; return [0, 1, 2].map(k => { const p0 = a.src.getComponent(k), p3 = a.dst.getComponent(k) + (k === 1 ? off : 0);
+    const p1 = k === 0 ? p0 + d * 0.42 : k === 2 ? 0.4 : p0, p2 = k === 0 ? p3 - d * 0.42 : k === 2 ? 0.4 : p3; return u * u * u * p0 + 3 * u * u * t * p1 + 3 * u * t * t * p2 + t * t * t * p3; }); };
+  for (let sg = 0; sg < SEG; sg++) { pos.push(...P(sg / SEG), ...P((sg + 1) / SEG)); col.push(...c, ...c); }
+  const geo = new LineSegmentsGeometry(); geo.setPositions(pos); geo.setColors(col);
+  const mat = new LineMaterial({ linewidth: Math.min(5, Math.max(1, 1 + 4 * Math.log1p(a.sw) / Math.log1p(aggMax))), vertexColors: true, transparent: true,
+    opacity: a.dead ? 0.3 : 0.8, depthWrite: false, worldUnits: false, dashed: a.dead, dashSize: 0.12, gapSize: 0.1 });     // dead-end inputs: dashed and faint, as per weight
+  const obj = new LineSegments2(geo, mat); if (a.dead) obj.computeLineDistances(); obj.frustumCulled = false; scene.add(obj); a.mid = V().lerpVectors(a.src, a.dst, 0.5); return { mat, obj };
+});
+let detail = null;
+function setDetail(on) {      // per-weight strands (zoomed in / isolating) or aggregates (overview)
+  if (detail === on) return; detail = on;
+  for (const F of fat) F.obj.visible = on || F === fat[3]; for (const F of aggFat) F.obj.visible = !on; labelsDirty = true;
+}
+let fatPhase = -1, fatRun = -1;
+const pGeo = new THREE.BufferGeometry();
+pGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(NC * 3), 3));
+const pAttr = (name, arr, n) => { const a = new THREE.BufferAttribute(arr, n); pGeo.setAttribute(name, a); return a; };
+const pCP = [0, 1, 2, 3].map(k => pAttr('aP' + k, new Float32Array(NC * 3), 3));
+const pCol = pAttr('aCol', new Float32Array(NC * 3), 3), pMag = pAttr('aMag', new Float32Array(NC), 1), pIso = pAttr('aIso', new Float32Array(NC).fill(1), 1);
+pAttr('aPh', Float32Array.from(conns, cn => KIND_PHASE[cn.k]), 1);
+pAttr('aSeed', Float32Array.from(conns, (cn, i) => ((i * 0.618034) % 1)), 1);
+pAttr('aBoost', Float32Array.from(conns, cn => cn.k === K_RET || cn.k === K_NB ? 1 : cn.k === K_GATHER ? 0.75 : cn.k === K_DNEW || cn.k === K_RES ? 0.35 : 0), 1);   // brighter heads on the source and write-back paths
+function writeParticleCtrl(i) { for (let k = 0; k < 4; k++) pCP[k].array.set(cp.subarray(i * 12 + 3 * k, i * 12 + 3 * k + 3), i * 3); }
+for (let i = 0; i < NC; i++) writeParticleCtrl(i);
+const pUni = { uPhase: { value: 0 }, uT: { value: 0 }, uRun: { value: 0 }, uTime: { value: 0 }, uScale: { value: 600 }, uLight: { value: theme === 'light' ? 1 : 0 } };
+const pMat = new THREE.ShaderMaterial({ uniforms: pUni, transparent: true, depthWrite: false,
+  vertexShader: `attribute vec3 aP0; attribute vec3 aP1; attribute vec3 aP2; attribute vec3 aP3; attribute vec3 aCol;
+    attribute float aMag; attribute float aIso; attribute float aPh; attribute float aSeed; attribute float aBoost;
+    uniform float uPhase; uniform float uT; uniform float uRun; uniform float uTime; uniform float uScale; uniform float uTrail; varying vec3 vCol; varying float vA; varying float vCore;
+    void main() {
+      float on = uRun > 0.5 ? 1.0 : (abs(aPh - uPhase) < 0.5 ? 1.0 : 0.0);
+      float t0 = uRun > 0.5 ? fract(uTime * 0.15 + aSeed) : clamp((uT - aSeed * 0.3) / 0.62, 0.0, 1.0);
+      float t = clamp(t0 * t0 * (3.0 - 2.0 * t0) - uTrail * 0.035, 0.0, 1.0);      // eased; trailing copies lag behind
+      float s = 1.0 - t;
+      vec3 p = s * s * s * aP0 + 3.0 * s * s * t * aP1 + 3.0 * s * t * t * aP2 + t * t * t * aP3;
+      vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv;
+      float vis = on * step(1e-6, aMag) * aIso * smoothstep(0.0, 0.06, t) * (1.0 - smoothstep(0.9, 1.0, t));
+      vA = vis * (0.5 + 0.5 * aMag + 0.3 * aBoost) * (1.0 - 0.33 * uTrail); vCol = aCol; vCore = uTrail > 0.5 ? 0.0 : 1.0;
+      gl_PointSize = vis > 0.001 ? min(56.0, (0.06 + 0.14 * aMag) * (1.0 + 0.8 * aBoost) * (1.0 - 0.22 * uTrail) * uScale / -mv.z) : 0.0; }`,
+  fragmentShader: `uniform float uLight; varying vec3 vCol; varying float vA; varying float vCore;
+    void main() { float r = length(gl_PointCoord - 0.5); if (r > 0.5) discard;
+      float core = vCore * (1.0 - smoothstep(0.06, 0.2, r)), glow = 1.0 - smoothstep(0.1, 0.5, r);
+      vec3 c = mix(vCol, uLight > 0.5 ? vCol * 0.7 : vec3(1.0), core * 0.55);     // a hot core (white in dark mode, deeper hue in light mode) inside a soft glow
+      gl_FragColor = vec4(c, min(1.0, vA * (glow + core))); }` });
+pUni.uTrail = { value: 0 };     // soft trails: two lagging, additive copies (the only glow in the scene)
+const particles = new THREE.Points(pGeo, pMat); particles.frustumCulled = false; particles.visible = !reduceMotion; scene.add(particles);
+const trails = [1, 2].map(k => { const m = pMat.clone(); m.uniforms = { ...pUni, uTrail: { value: k } }; m.blending = theme === 'light' ? THREE.NormalBlending : THREE.AdditiveBlending; const o = new THREE.Points(pGeo, m); o.frustumCulled = false; o.visible = !reduceMotion; scene.add(o); return o; });
+function refreshConn(i) { geomFor(i); writeLine(i); writeParticleCtrl(i); }
+function refocusGeometry() {      // the gather, return and neighbour paths follow the traced cell (the sweep cell while sweeping)
+  [geo.x, geo.y] = traceAt();
+  for (let i = 0; i < NC; i++) { const k = conns[i].k; if (k === K_GATHER || k === K_RET || k === K_NB) refreshConn(i); }
+  linePosA.needsUpdate = true; lineGeo.boundingSphere = null; pCP.forEach(a => a.needsUpdate = true); if (typeof fat !== 'undefined') { fatPositions(3); fatPhase = -1; }
+  focusFrame.position.copy(cellPos(focus.x, focus.y, tmpV)).setZ(0.03); hoodFrame.position.copy(cellPos(geo.x, geo.y, tmpV)).setZ(0.03);
+  padLabels.forEach(l => l.visible = false); let n = 0;
+  for (const tap of usedTaps) { const x = geo.x + (tap % 3) - 1, y = geo.y + ((tap / 3) | 0) - 1;
+    if (x < 0 || y < 0 || x >= D || y >= D) { const l = padLabels[n++]; cellPos(x, y, l.position); l.visible = true; } }
+}
+function showEvent(i) {           // an input event (pointer / key) entering one cell: the amber arc and frame
+  evt.i = i; refreshConn(INPUT_CONN); linePosA.needsUpdate = lineColA.needsUpdate = lineBaseA.needsUpdate = true; pCP.forEach(a => a.needsUpdate = true); fatPositions(3); fatPhase = -1;
+  evtFrame.position.copy(cellPos(i % D, (i / D) | 0, tmpV)).setZ(0.05); evtFrame.material.opacity = 1;
+}
+
+const KMAX = 4, kernMesh = instanced(new THREE.BoxGeometry(0.085, 0.085, 0.01), KMAX * 9, (i, m) => m.makeScale(0, 0, 0));
+let kernUnit = -2;
+function showKernel(h) {      // the unit's non-zero 3×3 slices (one per channel it reads) as heat tiles left of the layer-1 block; zero taps as small dark empty cells
+  if (h === kernUnit) return; kernUnit = h;
+  const u = h >= 0 ? A.L1[h] : null, chans = u ? [...new Set(u.ins.map(e => e.c))].slice(0, KMAX) : [], m = u ? Math.max(...u.ins.map(e => Math.abs(e.w))) : 1;
+  const p0 = u ? nodePos[NL1(h)] : null, x0 = L1X - LY1.w / 2 - 1.45;
+  for (let s = 0; s < KMAX; s++) for (let tap = 0; tap < 9; tap++) { const i = s * 9 + tap;
+    if (s >= chans.length) { kernMesh.setMatrixAt(i, tmpM.makeScale(0, 0, 0)); continue; }
+    const e = u.ins.find(e => e.c === chans[s] && e.tap === tap), x = x0 - s * 0.34 + ((tap % 3) - 1) * 0.095, y = p0.y - (((tap / 3) | 0) - 1) * 0.095;
+    kernMesh.setMatrixAt(i, tmpM.makeTranslation(x, y, 0.25).scale(tmpV.setScalar(e ? 1 : 0.55)));
+    const c = e ? (e.w > 0 ? POS_W : NEG_W) : hex('#3a3d42'), t = e ? 0.3 + 0.7 * Math.abs(e.w) / m : 1;
+    setRGB(kernMesh, i, BASE[0] + (c[0] - BASE[0]) * t, BASE[1] + (c[1] - BASE[1]) * t, BASE[2] + (c[2] - BASE[2]) * t); }
+  kernMesh.instanceMatrix.needsUpdate = true; kernMesh.instanceColor.needsUpdate = true;
+  kernLbl.obj.visible = !!u; if (u) { kernLbl.obj.position.set(x0 - (chans.length - 1) * 0.17, p0.y + 0.2, 0.25); kernLbl.el.innerHTML = `W1 slices of L1#${h}<small>${chans.map(c => chName(c)).join(' · ')} · 3×3 each</small>`; }
+}
+
+// =====================================================================================================
+// §7  labels (CSS2D) with level of detail and overlap culling
+// =====================================================================================================
+const labels = [];
+let stickySel = null, hoverSel = null;
+function label(html, pos, cls, lod, center = [0.5, 0.5], onClick) {
+  const el = document.createElement('div'); el.className = 'lbl ' + (cls || ''); el.innerHTML = html;
+  if (!onClick) el.style.pointerEvents = 'none';
+  const o = new CSS2DObject(el); o.position.copy(pos); o.center.set(...center); (cls === 'layer' ? headerScene : scene).add(o);
+  if (onClick) { el.addEventListener('click', e => { e.stopPropagation(); onClick(); });
+    el.addEventListener('pointerenter', () => { hoverSel = onClick.ids; refreshIso(); }); el.addEventListener('pointerleave', () => { hoverSel = null; refreshIso(); }); }
+  const lines = html.split('<br>').length + (html.includes('<small>') ? 1 : 0);
+  const L = { obj: o, lod, el, pri: lod * 1000 + labels.length, cw: cls === 'layer' ? 24 : 0, ch: lines * 13, back: cls === 'layer', onClick }; labels.push(L);
+  if (cls === 'layer' && html.includes('<small>')) {      // header: full form, and a one-line short form used when headers would touch
+    const [t, sub] = html.split('<small>'), first = sub.replace('</small>', '').split('<br>')[0].split(' · ')[0];
+    L.full = html; L.short = `${t}<small>${first}</small>`; L.shortCw = Math.max(t.length, first.length); L.mode = 'full';
+    el.title = (t + ' · ' + sub.replace(/<br>/g, ' · ').replace(/<[^>]+>/g, '')).replace(/<[^>]+>/g, ''); el.style.pointerEvents = 'auto'; }
+  return L;
+}
+const aggText = a => `aggregate of ${a.n} real non-zero weight${a.n > 1 ? 's' : ''} (${a.pos ? 'positive' : 'negative'}) · ${a.sg.startsWith('ch:') ? a.sg.slice(3) : 'L' + a.sg[1] + ' ' + (SHORT[a.sg.split(':')[1]] || a.sg.split(':')[1])} → ${a.dg.startsWith('d:') ? 'Δ' + a.dg.slice(2) : 'L' + a.dg[1] + ' ' + (SHORT[a.dg.split(':')[1]] || a.dg.split(':')[1])} · Σ|w| ${fmt(a.sw)}${a.dead ? ' · into dead ends (no outgoing weights)' : ''}`;
+function aggAt(ev) { if (detail) return null; let best = null, bd = 28; for (const a of aggs) { tmpV.copy(a.mid).project(camera); const x = (tmpV.x * 0.5 + 0.5) * innerWidth, y = (-tmpV.y * 0.5 + 0.5) * innerHeight, d = Math.hypot(x - ev.clientX, y - ev.clientY); if (d < bd) { bd = d; best = a; } } return best; }
+const zoomTo = k => { const f = () => view_(k); f.ids = null; return f; };
+const kernLbl = label('', tmpV.set(0, 0, 0), 'grp', 0, [0.5, 1]); kernLbl.pad = true; kernLbl.obj.visible = false;
+const padLabels = Array.from({ length: 4 }, () => { const l = label('0 pad', tmpV.set(0, 0, 0), 'pad', 0); l.pad = true; return l.obj; });
+const groupLabels = [];
+const sel = ids => { const f = () => { stickySel = ids; refreshIso(); showGroupInfo(f.info); frameIds(ids); }; f.ids = ids; return f; };
+const top = PANEL_TOP + 0.5;
+label(`the world<small>${D}×${D} cells · ${C} channels<br>coloured as the demo</small>`, tmpV.set(GX, top, 0), 'layer', 0, [0.5, 1], zoomTo('grid'));
+label(`perception<small>3×3×${C} patch<br>SAME zero padding</small>`, tmpV.set(PX, top, 0), 'layer', 0, [0.5, 1], zoomTo('patch'));
+label(`layer 1 · conv 3×3<small>W1 ${M.shapes.W1.join('×')}<br>${NNZ[0]} non-zero · ${used1}/${H1} with weights<br>${dead1} of them dead ends</small>`, tmpV.set(L1X, top, 0), 'layer', 0, [0.5, 1], Object.assign(() => { view_('l1'); openFilters(); }, { ids: null }));
+label(`layer 2 · 1×1<small>W2 ${M.shapes.W2.join('×')}<br>${NNZ[1]} non-zero · ${used2}/${H2} used<br>ReLU</small>`, tmpV.set(L2X, top, 0), 'layer', 0, [0.5, 1], zoomTo('l2'));
+label(`layer 3 · Δ<small>W3 ${M.shapes.W3.join('×')}<br>${NNZ[2]} non-zero<br>b3: ${nzB[2]} non-zero</small>`, tmpV.set(DX, top, 0), 'layer', 0, [0.5, 1], zoomTo('out'));
+const gateLbl = label('gate', tmpV.set(GATEX, -1.35, 0), 'layer', 0, [0.5, 0]);
+label(`new state<small>IMG copied<br>ch1..${C - 1} = old + gated Δ</small>`, tmpV.set(NX, top, 0), 'layer', 0, [0.5, 1], zoomTo('out'));
+label('IMG: no output (split [1, 11])', outPos(DX, 0, tmpV).add(tmpV2.set(-0.12, 0.2, 0)), 'item', 1, [0, 1]);
+label('residual: old ch1..11 · IMG copied unchanged', tmpV.set((PX + NX) / 2, -PANEL_TOP - 1.0, -1.4), 'item', 1);
+label('alive test (pre-step IMG > 0.1)', tmpV.set((PX + GATEX) / 2, PANEL_TOP + 0.8, 0.8), 'item', 1);
+label('input: pointer (paint)', INPUT_ANCHOR, 'grp', 0, [0, 1]);
+const dialLbl = label('clock', tmpV.set(DIAL.x, DIAL.y - DIAL.r - 0.12, 0), 'grp', 0, [0.5, 0]); dialLbl.cw = 30; dialLbl.ch = 26;
+DIRS.forEach((d, b) => { const a = Math.PI / 2 - 2 * Math.PI * (12 * b + 6) / P, r = DIAL.r + 0.16;
+  label(`${ARROW[d]} ${12 * b}–${12 * b + 11}`, tmpV.set(DIAL.x + Math.cos(a) * r, DIAL.y + Math.sin(a) * r, 0), 'item', 1, [Math.cos(a) > 0.3 ? 0 : Math.cos(a) < -0.3 ? 1 : 0.5, Math.sin(a) > 0.3 ? 1 : Math.sin(a) < -0.3 ? 0 : 0.5]); });
+label('who reads this cell next step (taps ↑ ↓ ← → only)', tmpV.set(GX, -GT - 0.2, 0), 'item', 1, [0.5, 0]);
+for (let c = 0; c < C; c++) {
+  const f = sel([IN(c)]); f.info = { kind: 'ch', c };
+  const gL = label(chName(c), tilePos(c, tmpV).add(tmpV2.set(0, 0.24, 0)), 'grp', 1, [0.5, 0], f); gL.ch = 26; gL.ids = f.ids; groupLabels.push({ L: gL, kind: 'ch', c });
+  label(chName(c), outPos(NX, c, tmpV).add(tmpV2.set(0, -0.17, 0)), 'item', 2, [0.5, 1]).ids = [IN(c)];
+  if (c) label(chName(c), outPos(DX, c, tmpV).add(tmpV2.set(0, -0.12, 0)), 'item', 2, [0.5, 1]).ids = [IN(c)];
+}
+for (const [layer, LY] of [[1, LY1], [2, LY2]]) for (const b of LY.boxes) {
+  const ids = b.units.map(u => layer === 1 ? NL1(u.h) : NL2(u.j)), f = sel(ids);
+  f.info = { kind: 'ugroup', layer, g: b.g, n: ids.length };
+  const gL = label(SHORT[b.g], tmpV.set(b.x0 - 0.12, (b.y0 + b.y1) / 2, 0), 'grp', 1, [1, 0.5], f);     // always left of its block
+  gL.ch = 26; gL.ids = ids; groupLabels.push({ L: gL, kind: 'u', layer, g: b.g, n: ids.length, units: b.units });
+  for (const u of b.units) if (u.g !== 'unused' && !u.name.endsWith("'"))
+    label(u.name, tmpV.copy(nodePos[layer === 1 ? NL1(u.h) : NL2(u.j)]).add(tmpV2.set(0, -0.07, 0)), 'item', 2, [0.5, 0]).ids = [layer === 1 ? NL1(u.h) : NL2(u.j)];
+}
+labels.sort((a, b) => a.pri - b.pri);
+const lodRects = new Float32Array(labels.length * 4);
+function rectHits(x, y, w, h, n) { for (let k = 0; k < n; k++) { const r = k * 4; if (x < lodRects[r + 2] && x + w > lodRects[r] && y < lodRects[r + 3] && y + h > lodRects[r + 1]) return true; } return false; }
+const grpL = new Set(groupLabels.map(g => g.L));
+function updateLabels() {     // overview: headers + group names only; zoomed / focused: item labels; greedy overlap culling on real rects
+  const W = innerWidth, Hh = innerHeight; let n = 0;
+  const focus = hoverSel || stickySel, fset = focus ? new Set(focus) : null;
+  const zoomed = camera.position.distanceTo(controls.target) < 0.55 * HOME.pos.distanceTo(HOME.tgt);
+  const isF = L => !!(fset && L.ids && L.ids.some(i => fset.has(i)));
+  const order = []; for (const L of labels) if (L.lod === 0) order.push(L);
+  for (const L of labels) if (L.lod > 0 && isF(L)) order.push(L);
+  for (const L of labels) if (L.lod > 0 && !isF(L)) order.push(L);
+  for (const L of order) {
+    const o = L.obj; if (L.pad) continue;
+    const dist = camera.position.distanceTo(o.position), isG = grpL.has(L), foc = isF(L);
+    if (isG) { const ns = !zoomed && !foc; if (L.el.classList.contains('nosub') !== ns) L.el.classList.toggle('nosub', ns); L.ch = ns ? 13 : 26; }
+    let vis = L.lod === 0 || isG || foc || (zoomed && ((L.lod === 1 && dist < 60) || (L.lod === 2 && dist < 12)));
+    if (vis) {
+      tmpV.copy(o.position).project(camera);
+      if (tmpV.z > 1) vis = L.lod === 0; else {
+        const sx = (tmpV.x * 0.5 + 0.5) * W, sy = (-tmpV.y * 0.5 + 0.5) * Hh;
+        let w = (L.cw || L.el.textContent.length) * 6.2 + 6, h = L.ch || 12;
+        if (!L.full && o.visible) { const m = L.el.getBoundingClientRect(); if (m.width > 0) { w = m.width; h = m.height; } }
+        let x = sx - w * o.center.x, y = sy - h * o.center.y;
+        if (L.full) {   // layer headers: never hidden; real DOM rects (after the previous render) decide full / short / staggered
+          const m = L.el.getBoundingClientRect(), st = L.stag || 0;
+          if (m.width > 0) { if (L.mode === 'full') { L.fw = m.width; L.fh = m.height; } else { L.sw = m.width; L.sh = m.height; } }
+          const cx = m.width > 0 ? m.left + m.width / 2 : sx, by = m.width > 0 ? m.bottom + st : sy;      // un-staggered bottom centre
+          const at = (ww, hh, up) => [cx - ww / 2, by - hh - up, ww, hh];
+          let ww = L.fw || w, hh = L.fh || h, up = 0, R = at(ww, hh, 0), want = 'full';
+          if (rectHits(R[0] - 4, R[1] - 4, R[2] + 8, R[3] + 8, n)) { want = 'short'; ww = L.sw || L.shortCw * 7.5 + 20; hh = L.sh || 30; R = at(ww, hh, 0);
+            if (rectHits(R[0] - 4, R[1] - 4, R[2] + 8, R[3] + 8, n)) { up = hh + 8; R = at(ww, hh, up); } }
+          if (L.mode !== want) { L.mode = want; L.el.innerHTML = want === 'full' ? L.full : L.short; }
+          if (up !== st) { L.stag = up; L.el.style.translate = up ? `0 ${-up}px` : ''; }
+          [x, y, w, h] = R;
+        } else if (L.lod > 0 && rectHits(x - 2, y - 1, w + 4, h + 2, n)) vis = false;
+        if (vis) { const r = n * 4; lodRects[r] = x; lodRects[r + 1] = y; lodRects[r + 2] = x + w; lodRects[r + 3] = y + h; n++; }
+      }
+    }
+    if (vis && !o.visible && L.lod > 0) { L.el.classList.remove('fin'); void L.el.offsetWidth; L.el.classList.add('fin'); }
+    o.visible = vis;
+  }
+}
+
+// =====================================================================================================
+// §8  values -> colours (all from the real trace of the focused cell)
+// =====================================================================================================
+let phase = 0, uT = 1, playing = !reduceMotion, runMode = false, speedIdx = 4, gridDirty = true, colourDirty = true;
+let showScent = true, showTrail = true;
+const nodeCol = new Float32Array(NNODES * 3), patchCol = new Float32Array(9 * C * 3);
+const tapRead = new Uint8Array(9 * C);   // 1: read by a unit whose output is used, 2: read only by dead ends
+for (const u of A.L1) for (const e of u.ins) { const k = e.c * 9 + e.tap; if (!u.dead) tapRead[k] = 1; else if (!tapRead[k]) tapRead[k] = 2; }
+const norm = { p: {}, l1: {}, l2: {}, d: {}, n: {} }; let gateHTML = '';
+function ramp(out, o, v, m, acc, dim = 1) {
+  const t = v === 0 || !(m > 0) ? 0 : Math.max(0.12, Math.min(1, Math.abs(v) / m)) * dim, tg = v >= 0 ? acc : NEG;
+  out[o] = BASE[0] + (tg[0] - BASE[0]) * t; out[o + 1] = BASE[1] + (tg[1] - BASE[1]) * t; out[o + 2] = BASE[2] + (tg[2] - BASE[2]) * t;
+}
+const mx = (o, g, v) => { o[g] = Math.max(o[g] || 0, Math.abs(v)); };
+function traceStats() {
+  const T = ca.trace;
+  for (const k in norm) for (const g in norm[k]) norm[k][g] = 0;
+  for (let c = 0; c < C; c++) { const g = chName(c);       // per channel: the registers have very different ranges (CLK up to 550)
+    for (let tap = 0; tap < 9; tap++) mx(norm.p, g, T.patch[tap * C + c]);
+    mx(norm.n, g, T.old[c]); mx(norm.n, g, T.nw[c]);
+    if (c > 0) { mx(norm.d, g, T.upd[c - 1]); mx(norm.d, g, T.gated[c - 1]); } }
+  for (let h = 0; h < H1; h++) mx(norm.l1, A.L1[h].g, T.h1pre[h]);
+  for (let j = 0; j < H2; j++) mx(norm.l2, A.L2[j].g, T.h2pre[j]);
+}
+// running sums: a contribution counts once its particle has landed (the particle of connection i lands at uT = 0.3·seed_i + 0.62);
+// the bias is added at the end of the phase, so at uT = 1 the node shows exactly the real pre-activation
+const acc1 = new Float64Array(H1), acc2 = new Float64Array(H2), acc3 = new Float64Array(C - 1), seedOf = i => (i * 0.618034) % 1;
+const byKind = [K_W1, K_W2, K_W3].map(k => conns.map((cn, i) => cn.k === k ? i : -1).filter(i => i >= 0));
+function clipFlash(o) { const f = Math.max(0, 1 - uT * 1.6); for (let k = 0; k < 3; k++) nodeCol[o + k] += (GATE_SHUT[k] - nodeCol[o + k]) * f; }
+function runningSums(p) {
+  const T = ca.trace, landed = i => uT >= 0.3 * seedOf(i) + 0.62, endB = uT >= 0.97;
+  if (p === 2) { acc1.fill(0); for (const i of byKind[0]) { const cn = conns[i]; if (landed(i) && T.inGrid[cn.tap]) acc1[cn.b] += T.patch[cn.tap * C + cn.ch] * cn.w; } if (endB) for (let h = 0; h < H1; h++) acc1[h] += M.b1[h]; }
+  if (p === 4) { acc2.fill(0); for (const i of byKind[1]) { const cn = conns[i]; if (landed(i)) acc2[cn.b] += T.h1[cn.a] * cn.w; } if (endB) for (let j = 0; j < H2; j++) acc2[j] += M.b2[j]; }
+  if (p === 6) { acc3.fill(0); for (const i of byKind[2]) { const cn = conns[i]; if (landed(i)) acc3[cn.b - 1] += T.h2[cn.a] * cn.w; } if (endB) for (let c = 0; c < C - 1; c++) acc3[c] += M.b3[c]; }
+}
+function computeColours() {
+  const T = ca.trace, p = runMode ? 9 : phase, e = Math.min(1, uT * 1.4);
+  runningSums(p);
+  for (let c = 0; c < C; c++) { const g = chName(c), f = p === 0 ? 0.3 : p === 1 ? e : 1, acc = ACC[chGroup(c)];
+    for (let tap = 0; tap < 9; tap++) { const o = (c * 9 + tap) * 3;
+      if (!T.inGrid[tap]) patchCol.set(PADC, o); else if (!tapRead[c * 9 + tap]) patchCol.set(UNREAD, o); else if (tapRead[c * 9 + tap] === 2) patchCol.set(DEADTAP, o); else ramp(patchCol, o, T.patch[tap * C + c], norm.p[g], acc, f); } }
+  if (typeof AF !== 'undefined' && AF) filterGlow(T, p);
+  for (let h = 0; h < H1; h++) { const u = A.L1[h], o = NL1(h) * 3;
+    if (u.g === 'unused') { nodeCol.set(ACC.unused, o); continue; }
+    const v = p < 2 ? 0 : p === 2 ? acc1[h] : p === 3 ? T.h1pre[h] + (T.h1[h] - T.h1pre[h]) * uT : T.h1[h];
+    ramp(nodeCol, o, v, norm.l1[u.g], ACC[u.g]); if (p === 3 && T.h1pre[h] < 0) clipFlash(o); }
+  for (let j = 0; j < H2; j++) { const u = A.L2[j], o = NL2(j) * 3;
+    if (u.g === 'unused') { nodeCol.set(ACC.unused, o); continue; }
+    const v = p < 4 ? 0 : p === 4 ? acc2[j] : p === 5 ? T.h2pre[j] + (T.h2[j] - T.h2pre[j]) * uT : T.h2[j];
+    ramp(nodeCol, o, v, norm.l2[u.g], ACC[u.g]); if (p === 5 && T.h2pre[j] < 0) clipFlash(o); }
+  for (let c = 1; c < C; c++) { const g = chName(c), a = T.upd[c - 1], b = T.gated[c - 1];
+    ramp(nodeCol, ND(c) * 3, p < 6 ? 0 : p === 6 ? acc3[c - 1] : p === 7 ? a + (b - a) * uT : b, norm.d[g], ACC[chGroup(c)]); }
+  for (let c = 0; c < C; c++) { const g = chName(c), a = T.old[c], b = T.nw[c];
+    ramp(nodeCol, NN_(c) * 3, p < 8 ? a : p === 8 ? a + (b - a) * uT : b, norm.n[g], ACC[chGroup(c)], p < 8 ? 0.4 : 1); }
+  const gOn = p >= 7, open = T.gate === 1;
+  gateMat.color.setRGB(...(gOn && !open ? GATE_SHUT : INK), THREE.SRGBColorSpace);
+  gateMat.opacity = gOn ? (open ? 0.2 : 0.45) : 0.06;
+  const gh = `gate × ${gOn ? T.gate : '?'}<small>fire ${T.fire} (rand ≤ ${ca.fireRate})<br>∧ role ${fmt(T.old[0])} &gt; ${fmt(M.aliveThr)}</small>`;
+  if (gh !== gateHTML) { gateHTML = gh; gateLbl.el.innerHTML = gh; }
+  colourDirty = true;
+}
+function applyColours() {
+  const mix = (mesh, i, src, o, f) => setRGB(mesh, i, BG[0] + (src[o] - BG[0]) * f, BG[1] + (src[o + 1] - BG[1]) * f, BG[2] + (src[o + 2] - BG[2]) * f);
+  for (let i = 0; i < 9 * C; i++) mix(patchMesh, i, patchCol, i * 3, nodeIsoC[IN((i / 9) | 0)]);
+  for (let h = 0; h < H1; h++) mix(l1Mesh, h, nodeCol, NL1(h) * 3, nodeIsoC[NL1(h)]);
+  for (let j = 0; j < H2; j++) mix(l2Mesh, j, nodeCol, NL2(j) * 3, nodeIsoC[NL2(j)]);
+  for (let c = 1; c < C; c++) mix(dMesh, c - 1, nodeCol, ND(c) * 3, nodeIsoC[ND(c)]);
+  for (let c = 0; c < C; c++) mix(nMesh, c, nodeCol, NN_(c) * 3, nodeIsoC[NN_(c)]);
+  for (const m of [patchMesh, l1Mesh, l2Mesh, dMesh, nMesh]) m.instanceColor.needsUpdate = true;
+  colourDirty = false;
+}
+const displayBuf = () => (runMode || phase === 9) ? ca.state : ca.prev;
+let dialHTML = '';
+function paintGrid(now) {      // demo.js render(): wall / blob / food / trail / field band / ground
+  const s = displayBuf(), pulse = !runMode && phase === 0 && ca.trace.nInput ? 0.5 + 0.5 * Math.sin(now * 0.008) : 0, inp = ca.trace.input;
+  for (let i = 0; i < D * D; i++) {
+    const k = world.color(s, i, showScent, showTrail); let r = k[0] / 255, g = k[1] / 255, b = k[2] / 255;
+    if (pulse && inp[i]) { r += (EVT[0] - r) * pulse; g += (EVT[1] - g) * pulse; b += (EVT[2] - b) * pulse; }
+    setRGB(gridMesh, i, r, g, b);
+  }
+  gridMesh.instanceColor.needsUpdate = true; gridDirty = pulse > 0;
+  // the shared clock: the focused cell's count, and how many live cells hold the same count
+  const fi = focus.y * D + focus.x, cnt = Math.round(s[fi * C + CH_CLK] / CU); let agree = 0;
+  let nlive = 0; for (let i = 0; i < D * D; i++) if (world.img[i] > M.aliveThr) { nlive++; if (Math.round(s[i * C + CH_CLK] / CU) === cnt) agree++; }
+  hand.rotation.z = -2 * Math.PI * cnt / P;
+  const html = `count ${cnt} / ${P - 1} · ${phaseWord(cnt)}<small>${agree} of ${nlive} live cells hold this count</small>`;
+  if (html !== dialHTML) { dialHTML = html; dialLbl.el.innerHTML = html; }
+}
+const flowMax = new Map();
+function connVal(cn, T) {
+  switch (cn.k) {
+    case K_W1: return T.patch[cn.tap * C + cn.ch] * cn.w; case K_W2: return T.h1[cn.a] * cn.w; case K_W3: return T.h2[cn.a] * cn.w;
+    case K_GATHER: return T.inGrid[cn.tap]; case K_DNEW: return T.gated[cn.ch - 1]; case K_RES: case K_CH0: return T.old[cn.ch];
+    case K_NB: { const x = T.x + (cn.tap % 3) - 1, y = T.y + ((cn.tap / 3) | 0) - 1; return x >= 0 && y >= 0 && x < D && y < D ? 1 : 0; }
+    case K_INPUT: return T.nInput > 0 && evt.t === T.t ? 1 : 0;
+    default: return 1; }
+}
+function updateFlows() {
+  const T = ca.trace, mag = pMag.array, col = pCol.array;
+  for (const k of flowMax.keys()) flowMax.set(k, 0);
+  for (let i = 0; i < NC; i++) { const cn = conns[i], v = Math.abs(connVal(cn, T)); if (v > (flowMax.get(cn.key) || 0)) flowMax.set(cn.key, v); }
+  for (let i = 0; i < NC; i++) { const cn = conns[i], v = connVal(cn, T), m = flowMax.get(cn.key);
+    mag[i] = m > 0 ? Math.abs(v) / m : 0;
+    const c = (cn.k >= K_W1 && cn.k <= K_W3) || cn.k === K_DNEW ? (v >= 0 ? POS_W : NEG_W) : cn.k === K_INPUT ? EVT : cn.k === K_GATHER ? SRC : cn.k === K_RET || cn.k === K_NB ? WB : INK; col[i * 3] = c[0]; col[i * 3 + 1] = c[1]; col[i * 3 + 2] = c[2]; }
+  pMag.needsUpdate = true; pCol.needsUpdate = true;
+}
+let lastLabelTxt = 0;
+function updateGroupLabels(now = 0) {
+  if (now - lastLabelTxt < 250) return; lastLabelTxt = now;
+  for (const gl of groupLabels) {
+    let m = 0; if (gl.kind === 'ch') m = norm.p[chName(gl.c)] || 0; else m = (gl.layer === 1 ? norm.l1 : norm.l2)[gl.g] || 0;
+    const t = gl.kind === 'ch' ? chName(gl.c) : SHORT[gl.g] + ' · ' + gl.n, b = gl.g === 'unused' ? '' : `max ${fmt(m)}`, html = `${t}<small>${b}</small>`;
+    if (gl.L.el.innerHTML !== html) gl.L.el.innerHTML = html; gl.L.cw = Math.max(t.length, b.length);
+  }
+}
+function onTrace(now = performance.now()) { if (typeof AF !== 'undefined' && AF) AF.dirty = true; traceStats(); updateFlows(); computeColours(); updateGroupLabels(now); gridDirty = true; refreshInfo(now); updateStatus(now); updateCaption(); }
+
+// =====================================================================================================
+// §8b  active 3×3 filters (layer-1 phase), their patch windows and sum gauges; the 3×3 sweep
+// =====================================================================================================
+var AF = null;
+const AF_N = 8, SWEEP_RATE = 20;
+const l1In = Array.from({ length: H1 }, () => []);      // per L1 unit: its W1 connections (index, channel, tap, weight), the particles' seeds
+byKind[0].forEach(i => { const cn = conns[i]; l1In[cn.b].push({ i, c: cn.ch, tap: cn.tap, w: cn.w }); });
+const sweep = { on: false, k: 0, acc: 0, x: -1, y: -1 };
+const traceAt = () => sweep.on && sweep.x >= 0 ? [sweep.x, sweep.y] : [focus.x, focus.y];
+const sweepMat = new THREE.MeshBasicMaterial({ color: 0x9fd0ff, transparent: true, opacity: 0.22, depthWrite: false });
+const sweepWin = new THREE.Mesh(new THREE.PlaneGeometry(3 * GC, 3 * GC), sweepMat);
+sweepWin.add(new THREE.LineSegments(frameGeo(3 * GC), new THREE.LineBasicMaterial({ color: 0x9fd0ff })));
+sweepWin.visible = false; scene.add(sweepWin);
+const afSvg = $('afLines');
+const afBox = document.createElement('div'); afBox.innerHTML = '<div class="k" id="afWhere"></div><div id="afRow"></div>';
+{ const cards = [];
+  for (let n = 0; n < AF_N; n++) { const el = document.createElement('div'); el.className = 'afc'; el.style.display = 'none'; afBox.querySelector('#afRow').appendChild(el);
+    const cd = { el, inner: el, h: -1, gaugeKey: '' }; cards.push(cd);
+    el.addEventListener('pointerenter', () => { if (cd.h >= 0) { hoverSel = [NL1(cd.h)]; refreshIso(); } });      // highlight the unit in the scene
+    el.addEventListener('pointerleave', () => { hoverSel = null; refreshIso(); });
+    el.addEventListener('click', e => { e.stopPropagation(); if (cd.h < 0) return; const o = { kind: 'node', id: NL1(cd.h) }; AF.open = false; pinned = o; showInfo(o); stickySel = [o.id]; hoverSel = null; refreshIso(); flyClose(o); computeColours(); gridDirty = true; }); }
+  AF = { cards, units: [], dirty: true, vis: false, open: false, lastClip: -1 }; }
+const afVisible = () => AF.open && infoBodyEl.contains(afBox);      // the filters view lives in the inspector; it is closed as soon as anything else replaces it
+function openFilters() {       // click on the layer-1 header or its empty space: the active 3×3 filters of the traced cell, in the inspector (expanded)
+  pinned = null; stickySel = null; hoverSel = null; refreshIso(); buildCards();
+  infoBodyEl.innerHTML = head('', 'IMG').replace('<!--wwd-->', ''); infoBodyEl.appendChild(afBox); AF.open = true; AF.dirty = true;
+  $('infoX').onclick = () => { closeFilters(); infoBodyEl.innerHTML = ''; };
+  setInfoMin(false); queueMicrotask(() => setHalf(false)); updateAFTitle(); computeColours(); gridDirty = true;
+}
+function closeFilters() { if (!AF.open) return; AF.open = false; if (infoBodyEl.contains(afBox)) infoBodyEl.innerHTML = ''; computeColours(); gridDirty = true; }
+function updateAFTitle() { const t = infoBodyEl.querySelector('.ttl'); if (t) t.textContent = `Layer 1 · active 3×3 filters at cell (${ca.trace.x}, ${ca.trace.y})`; }
+const wTile = (w, m) => { const c = w > 0 ? POS_W : NEG_W, t = 0.3 + 0.7 * Math.abs(w) / m;
+  return `rgb(${[0, 1, 2].map(q => Math.round(255 * (BASE[q] + (c[q] - BASE[q]) * t))).join(',')})`; };
+function chooseUnits() {      // the top 8 used layer-1 units of the traced cell, ranked by pre-activation (dead ends included; unused units excluded)
+  const T = ca.trace, hs = [];
+  for (let h = 0; h < H1; h++) if (A.L1[h].g !== 'unused' && l1In[h].length) hs.push(h);
+  hs.sort((a, b) => T.h1pre[b] - T.h1pre[a]); AF.nUsed = hs.length; return hs.slice(0, AF_N);
+}
+function buildCards() {
+  const T = ca.trace; AF.units = chooseUnits(); AF.dirty = false;
+  updateAFTitle(); afBox.querySelector('#afWhere').innerHTML = `cell <b>(${T.x}, ${T.y})</b> · step <b>${T.t}</b>${sweep.on ? ' · sweeping' : ''} · top ${AF.units.length} of ${AF.nUsed} L1 units by pre-activation`;
+  AF.cards.forEach((cd, n) => { const h = AF.units[n]; cd.h = h ?? -1; cd.gaugeKey = ''; cd.el.style.display = h === undefined ? 'none' : '';
+    if (h === undefined) return;
+    const u = A.L1[h], ins = l1In[h], m = Math.max(...ins.map(e => Math.abs(e.w))), chans = [...new Set(ins.map(e => e.c))];
+    const sl = chans.map(c => `<div class="sl">${esc(chName(c))}<div class="kg">` + [0, 1, 2, 3, 4, 5, 6, 7, 8].map(tap => { const e = ins.find(q => q.c === c && q.tap === tap);
+      return e ? `<span style="background:${wTile(e.w, m)}" title="W1[${(tap / 3) | 0},${tap % 3},${chName(c)},${h}] = ${fmt(e.w)}"></span>` : `<span class="z" title="W1[${(tap / 3) | 0},${tap % 3},${chName(c)},${h}] = 0"></span>`; }).join('') + '</div></div>').join('');
+    cd.el.title = 'hover: highlight in the scene · click: fly to it';
+    cd.inner.innerHTML = `<div class="nm">L1#${h} ${esc(u.name)} <span style="color:var(--dim)">· pre ${fmt(T.h1pre[h])}</span></div>${sl}<div class="ga"><i></i><b></b></div><div class="gt"></div>`;
+    cd.bar = cd.inner.querySelector('.ga b'); cd.txt = cd.inner.querySelector('.gt'); });
+}
+const landedAt = i => 0.3 * seedOf(i) + 0.62;
+function filterGlow(T, p) {     // the matching 3×3 windows on the perception patch: brightness ∝ Σ|x·w| over all shown filters per (channel, tap), relative to the largest single product and capped at 1 (taps shared by several units saturate), coloured by the sign of the summed product
+  if (!AF.units.length || !afVisible()) return;
+  const all = runMode || sweep.on || p !== 2, sum = new Float64Array(9 * C), mag = new Float64Array(9 * C); let mm = 0;
+  for (const h of AF.units) for (const e of l1In[h]) { if (!T.inGrid[e.tap]) continue;
+    const v = T.patch[e.tap * C + e.c] * e.w, k = e.c * 9 + e.tap, launch = all ? 1 : Math.max(0, Math.min(1, (uT - 0.3 * seedOf(e.i)) / 0.15));
+    sum[k] += v * launch; mag[k] += Math.abs(v) * launch; mm = Math.max(mm, Math.abs(v)); }
+  if (!(mm > 0)) return;
+  for (let k = 0; k < 9 * C; k++) { if (!mag[k]) continue; const t = Math.min(1, 0.25 + 0.75 * mag[k] / mm), tg = sum[k] >= 0 ? POS_W : NEG_W, o = k * 3;
+    for (let q = 0; q < 3; q++) patchCol[o + q] = BASE[q] + (tg[q] - BASE[q]) * t; }
+}
+function updateGauges() {      // Σ of the landed products, then + bias = pre-activation, then ReLU pass or clip to 0 (true traced values)
+  const T = ca.trace, all = runMode || sweep.on || phase !== 2, endB = all || uT >= 0.97;
+  let scale = 0; for (const h of AF.units) { let a = Math.abs(M.b1[h]); for (const e of l1In[h]) if (T.inGrid[e.tap]) a += Math.abs(T.patch[e.tap * C + e.c] * e.w); scale = Math.max(scale, a); }
+  for (const cd of AF.cards) { const h = cd.h; if (h < 0) continue;
+    let part = 0, n = 0, tot = 0; for (const e of l1In[h]) { if (!T.inGrid[e.tap]) continue; const v = T.patch[e.tap * C + e.c] * e.w; tot++; if (all || uT >= landedAt(e.i)) { part += v; n++; } }
+    const pre = T.h1pre[h], val = endB ? pre : part, key = endB ? 'end' + pre : 'p' + n;
+    if (key === cd.gaugeKey) continue; cd.gaugeKey = key;
+    const f = scale > 0 ? Math.min(0.5, 0.5 * Math.abs(val) / scale) : 0;
+    Object.assign(cd.bar.style, { left: (val >= 0 ? 50 : 50 - f * 100) + '%', width: f * 100 + '%', background: val >= 0 ? 'var(--pos)' : 'var(--neg)', opacity: endB && pre <= 0 ? 0.35 : 1 });
+    cd.txt.innerHTML = endB ? `Σ ${fmt(pre - M.b1[h])} + ${fmt(M.b1[h])} = ${fmt(pre)} → ` + (pre > 0 ? `<span class="ok">ReLU ${fmt(pre)}</span>` : '<span class="clip">ReLU 0</span>')
+      : `Σ ${fmt(part)} <span style="color:var(--dim)">(${n}/${tot})</span>`;
+    if (endB && pre <= 0 && !all) { cd.el.classList.remove('dimf'); void cd.el.offsetWidth; cd.el.classList.add('dimf'); } }
+}
+function sweepTo(x, y) { sweep.x = x; sweep.y = y; ca.retrace(x, y); sweepWin.position.copy(cellPos(x, y, tmpV)).setZ(0.04);
+  traceStats(); updateFlows(); computeColours(); gridDirty = true; AF.dirty = true;
+  refocusGeometry(); updateCaption(); refreshInfo(performance.now()); }
+function setSweep(on) {
+  sweep.on = on; $('bSweep').classList.toggle('on', on); sweepWin.visible = on; sweep.acc = 0;
+  if (on) { sweep.k = focus.y * D + focus.x; sweepTo(focus.x, focus.y); }
+  else { sweep.x = sweep.y = -1; ca.retrace(focus.x, focus.y); refocusGeometry(); onTrace(); }
+}
+$('bSweep').onclick = e => { setSweep(!sweep.on); e.currentTarget.blur(); };
+function stepFilters(dt) {
+  if (sweep.on) { sweep.acc += dt * SWEEP_RATE; let moved = false;
+    while (sweep.acc >= 1) { sweep.acc -= 1;      // raster order, skipping cells that fail the alive mask (walls)
+      for (let n = 0; n < D * D; n++) { sweep.k = (sweep.k + 1) % (D * D); if (world.img[sweep.k] > M.aliveThr) break; } moved = true; }
+    if (moved) sweepTo(sweep.k % D, (sweep.k / D) | 0); }
+  const vis = afVisible();
+  if (vis && AF.dirty) buildCards();
+  if (AF.open && !vis) { AF.open = false; computeColours(); gridDirty = true; }     // something else took the inspector: drop the patch glow
+  AF.vis = vis;
+  if (vis) updateGauges();
+}
+function layoutFilters() { if (afSvg.childElementCount) afSvg.innerHTML = ''; }      // the active filters live in the inspector
+// =====================================================================================================
+// §9  phases, stepping, captions
+// =====================================================================================================
+const phaseDur = () => SPEEDS[speedIdx][0];
+function setPhase(p, t = 0) { phase = p; uT = t; computeColours(); gridDirty = true; updateCaption(); updatePills(); if (p === 0 || p === 9) updateStatus(0); }
+function newCycle() { ca.step(...traceAt()); rateSteps++; onTrace(); setPhase(0, playing ? 0 : 1); }
+const pills = PHASES.map((nm, i) => { const b = document.createElement('button'); b.innerHTML = nm + '<i></i>';
+  b.onclick = () => { if (runMode) setRun(false); setPhase(i, playing ? 0 : 1); }; $('phases').appendChild(b); return b; });
+function updatePills() { pills.forEach((b, i) => { b.classList.toggle('cur', !runMode && i === phase); b.firstElementChild.style.width = (!runMode && i === phase ? uT * 100 : 0) + '%'; }); }
+const unitBy = (U, nm) => U.find(u => u.name === nm);
+const h1v = (T, nm) => T.h1[unitBy(A.L1, nm).h], h2v = (T, nm) => T.h2[unitBy(A.L2, nm).j];
+function cellWords(s, x, y) {
+  const i = y * D + x, im = world.img[i], b = i * C;
+  if (!(im > M.aliveThr)) return 'wall (IMG 0: not a cell, never computes)';
+  const kind = im > 0.85 ? (s[b + CH_EAT] > 0.5 * MPIN ? 'eaten food' : 'food') : 'ground';
+  return `${kind}${s[b + CH_F] > 0.5 ? ', blob' : ''}, count ${Math.round(s[b + CH_CLK] / CU)}, SC ${fmt(s[b + CH_SC])}${s[b + CH_SC] > TBIG ? ` (food ${Math.round((BIG - s[b + CH_SC]) / STEP)} cells away)` : ''}, GO ${fmt(s[b + CH_GO])}, MV ${fmt(s[b + CH_MV])}, TRL ${fmt(s[b + CH_TRL])}`;
+}
+function updateCaption() {
+  const T = ca.trace, x = T.x, y = T.y, cnt = (a, f) => { let n = 0; for (let i = 0; i < a.length; i++) if (f(a[i], i)) n++; return n; }, k = Math.round(T.old[CH_CLK] / CU);
+  let s;
+  if (runMode) s = `Running continuously (${speedText()}, fire_rate 1.0). The flow shows cell (${x}, ${y}) at step ${T.t}, all phases at once.`;
+  else switch (phase) {
+    case 0: s = `Step ${T.t} · input, count ${k} (${phaseWord(k)}). The page writes the world (IMG) and the blob (F) with the paint tools; everything else is the network. ` +
+      (T.nInput ? `${T.nInput} cell${T.nInput > 1 ? 's were' : ' was'} painted since the previous step (pulsing, amber arc).` : 'Nothing painted since the previous step.'); break;
+    case 1: s = `Gather: cell (${x}, ${y}) reads the 3×3×${C} patch of the pre-step state. Only the centre and the 4 orthogonal taps reach the state; the diagonal taps (brown) are read only by the ${dead1} dead-end units.`; break;
+    case 2: s = `Layer 1: b1 + Σ w·x over ${NNZ[0]} non-zero weights. ${cnt(T.h1pre, (v, h) => v > 0 && !A.L1[h].dead && A.L1[h].g !== 'unused')} live units are > 0 here (dead ends are computed too, but nothing reads them).`; break;
+    case 3: s = `ReLU: ${cnt(T.h1pre, v => v < 0)} negative pre-activations become 0. MUTE / MT freeze SC and TRL between field counts and PEN floors VS on walls (their ±1e6 terms sit in layer 2; layer-1 values reach about 2e5); colours are normalised per group.`; break;
+    case 4: s = `Layer 2: ${NNZ[1]} non-zero weights; count ${k} is "${phaseWord(k)}", so only that count's clock window is open.`; break;
+    case 5: s = `ReLU: ${cnt(T.h2, v => v > 0)} of ${used2} L2 units are > 0 at this cell.`; break;
+    case 6: s = `Layer 3: Δ = W3·h2 + b3 (b3 = +10 on CLK only), ${NNZ[2]} non-zero weights. ΔSC ${fmt(T.upd[0])}, ΔF ${fmt(T.upd[3])}, ΔGO ${fmt(T.upd[5])}, ΔCLK ${fmt(T.upd[6])}.`; break;
+    case 7: s = `Gate: (Δ + noise σ=${ca.noise ? ca.sigma : 0}) × [rand ≤ fire_rate 1.0 ∧ IMG ${fmt(T.old[0])} > 0.1] = × ${T.gate}. ` + (T.gate ? '' : 'A wall is not a cell: nothing is written.'); break;
+    case 8: s = `Residual: SC ${fmt(T.old[1])} → ${fmt(T.nw[1])}, F ${fmt(T.old[4])} → ${fmt(T.nw[4])}, GO ${fmt(T.old[6])} → ${fmt(T.nw[6])}, CLK ${fmt(T.old[7])} → ${fmt(T.nw[7])}; IMG copied.`; break;
+    case 9: s = `Recolour: the world shows step ${T.t + 1}. This cell: ${cellWords(ca.state, x, y)}. Next step its 4 orthogonal neighbours read it — information moves at most one cell per step.`; break;
+  }
+  $('caption').textContent = s; $('stepLbl').textContent = 'step ' + (runMode || phase === 9 ? ca.t : ca.t - 1);
+}
+const speedText = () => { const r = SPEEDS[speedIdx][1]; return (r === Infinity ? `max (${MAXSPF} steps/frame, 40 ms CPU budget)` : r + ' steps/s') + ' requested' + (achievedTxt ? ' · ' + achievedTxt : ''); };
+let achievedTxt = '';
+let eqHTML = '';
+function updateEq() {      // the live equation of the selected node, following the flow
+  const T = ca.trace, id = stickySel && stickySel.length === 1 ? stickySel[0] : -1, u = unitOf(id); let s = '';
+  if (u && !runMode && u[2].g !== 'unused') { const [layer, idx, un] = u, ph = layer === 1 ? 2 : 4, pre = layer === 1 ? T.h1pre[idx] : T.h2pre[idx], accv = layer === 1 ? acc1[idx] : acc2[idx];
+    const n = un.ins.length, k = byKind[layer - 1].filter(i => conns[i].b === idx && uT >= 0.3 * seedOf(i) + 0.62).length;
+    if (phase === ph) s = `L${layer}#${idx} ${un.name}: Σ w·x over ${uT >= 0.97 ? n : k} of ${n} inputs ${uT >= 0.97 ? '+ b ' + fmt(un.b) : ''} = ${fmt(accv)}`;
+    else if (phase === ph + 1) s = `L${layer}#${idx}: relu(${fmt(pre)}) = ${fmt(Math.max(0, pre))}${pre < 0 ? '  — clipped to 0' : ''}`;
+    else if (phase > ph + 1) s = `L${layer}#${idx} = relu(${fmt(pre)}) = ${fmt(Math.max(0, pre))}${un.dead ? '  (dead end: nothing reads it)' : ''}`; }
+  else if (id >= ND(1) && id < NN_(0) && !runMode) { const c = id - ND(1) + 1; s = phase === 6 ? `Δ${chName(c)}: Σ w·h2 ${uT >= 0.97 ? '+ b3' : '(so far)'} = ${fmt(acc3[c - 1])}` : phase === 7 ? `Δ${chName(c)} = (${fmt(T.upd[c - 1])} + noise ${fmt(T.noise[c - 1])}) × gate ${T.gate} = ${fmt(T.gated[c - 1])}` : phase >= 8 ? `new ${chName(c)} = old ${fmt(T.old[c])} + ${fmt(T.gated[c - 1])} = ${fmt(T.nw[c])}` : ''; }
+  else if (id >= NN_(0) && id < GATE && !runMode && phase >= 8) { const c = id - NN_(0); s = c ? `new ${chName(c)} = old ${fmt(T.old[c])} + gated Δ ${fmt(T.gated[c - 1])} = ${fmt(T.nw[c])}` : `IMG copied: ${fmt(T.old[0])}`; }
+  if (s !== eqHTML) { eqHTML = s; $('eq').textContent = s; }
+}
+function setRun(on) {
+  runMode = on; $('bRun').classList.toggle('on', on); lineUni.uRun.value = pUni.uRun.value = on ? 1 : 0;
+  if (on) { playing = true; $('bPlay').textContent = '❚❚'; } else { runStopAt = Infinity; newCycle(); }
+  updateCaption(); updatePills(); computeColours(); updSpeed(); gridDirty = true; updTransport();
+}
+// transport rules: continuous ON → restart, run pause/play and the speed throttle; OFF → play / ‹ › / step
+const T_TITLES = {};
+function setDis(id, dis, why) { const el = $(id); if (!(id in T_TITLES)) T_TITLES[id] = el.title;
+  el.disabled = dis; el.setAttribute('aria-disabled', dis ? 'true' : 'false'); el.title = dis ? why : T_TITLES[id]; }
+function updTransport() {
+  const offWhy = 'disabled while running continuously: turn off "run continuously" to step phase by phase', onWhy = 'only in continuous mode: turn on "run continuously"';
+  for (const id of ['bPlay', 'bPrev', 'bNext', 'bStep']) setDis(id, runMode, offWhy);
+  for (const id of ['bRestart', 'bRunPlay', 'speed']) setDis(id, !runMode, onWhy);
+  $('speedLbl').classList.toggle('dis', !runMode);
+  $('bRunPlay').textContent = playing ? '❚❚ pause' : '▶ play';
+}
+let winSteps = 0, winFrames = 0, winAt = 0, runStopAt = Infinity, stopWhen = null, stepAcc = 0, rate = 0, rateAt = 0, rateSteps = 0;
+
+// =====================================================================================================
+// §10  smart alpha
+// =====================================================================================================
+let isoMoving = true;
+const nodeIsoT = new Float32Array(NNODES).fill(1), nodeIsoC = new Float32Array(NNODES).fill(1);
+const connIsoT = new Float32Array(NC).fill(1), connIsoC = new Float32Array(NC).fill(1);
+const isDead = id => (id >= C && id < C + H1 && A.L1[id - C].g === 'unused') || (id >= C + H1 && id < C + H1 + H2 && A.L2[id - C - H1].g === 'unused');
+const mUp = new Uint8Array(NNODES), mDown = new Uint8Array(NNODES), mSel = new Uint8Array(NNODES), queue = new Int32Array(NNODES * 4);
+function bfs(mark, adj) {
+  let qh = 0, qt = 0; for (let i = 0; i < NNODES; i++) if (mSel[i]) queue[qt++] = i;
+  while (qh < qt) { const n = queue[qh++]; for (const [m] of adj[n]) if (!mark[m] && !mSel[m]) { mark[m] = 1; queue[qt++] = m; } }
+}
+function refreshIso() {
+  const s = hoverSel || stickySel;
+  mUp.fill(0); mDown.fill(0); mSel.fill(0);
+  if (!s || !s.length) { for (let i = 0; i < NNODES; i++) nodeIsoT[i] = isDead(i) ? 0.2 : 1; connIsoT.fill(1); }
+  else {
+    for (const id of s) mSel[id] = 1;
+    bfs(mUp, inAdj); bfs(mDown, outAdj);
+    for (let i = 0; i < NNODES; i++) nodeIsoT[i] = mSel[i] || mUp[i] || mDown[i] ? 1 : isDead(i) ? 0.2 : 0.45;     // off-path stays readable
+    for (let i = 0; i < NC; i++) { const cn = conns[i];
+      if (cn.src < 0) { connIsoT[i] = cn.k === K_INPUT ? 1 : 0.5; continue; }
+      const upPath = (mSel[cn.dst] || mUp[cn.dst]) && mUp[cn.src], downPath = (mSel[cn.src] || mDown[cn.src]) && mDown[cn.dst];
+      connIsoT[i] = upPath || downPath || (mSel[cn.src] && mSel[cn.dst]) ? 2.2 : 0.35; }
+  }
+  isoMoving = true;
+}
+function stepIso(dt) {
+  if (!isoMoving) return;
+  const k = reduceMotion ? 1 : 1 - Math.exp(-dt * 9); let moving = false;
+  for (let i = 0; i < NNODES; i++) { const d = nodeIsoT[i] - nodeIsoC[i]; if (Math.abs(d) > 0.002) { nodeIsoC[i] += d * k; moving = true; } else nodeIsoC[i] = nodeIsoT[i]; }
+  for (let i = 0; i < NC; i++) { const d = connIsoT[i] - connIsoC[i]; if (d === 0) continue;
+    let v = connIsoT[i]; if (Math.abs(d) > 0.002) { v = connIsoC[i] + d * k; moving = true; }
+    connIsoC[i] = v; lIso.fill(v, i * SEG * 2, (i + 1) * SEG * 2); pIso.array[i] = Math.min(1, v); }
+  lineIsoA.needsUpdate = true; pIso.needsUpdate = true; colourDirty = true; isoMoving = moving;
+}
+
+// =====================================================================================================
+// §11  picking, tooltip and the info panel
+// =====================================================================================================
+const ray = new THREE.Raycaster();
+const ndc = new THREE.Vector2(), pickList = [gridMesh, patchMesh, l1Mesh, l2Mesh, dMesh, nMesh, gateMesh, kernMesh];
+function pick(ev, withLines = true) {
+  ndc.set(ev.clientX / innerWidth * 2 - 1, -ev.clientY / innerHeight * 2 + 1); ray.setFromCamera(ndc, camera);
+  const hit = ray.intersectObjects(pickList, false)[0];
+  if (hit) { const o = hit.object, i = hit.instanceId;
+    if (o === gridMesh) return { kind: 'cell', x: i % D, y: (i / D) | 0 };
+    if (o === patchMesh) return { kind: 'node', id: IN((i / 9) | 0), tap: i % 9 };
+    if (o === l1Mesh) return { kind: 'node', id: NL1(i) }; if (o === l2Mesh) return { kind: 'node', id: NL2(i) };
+    if (o === dMesh) return { kind: 'node', id: ND(i + 1) }; if (o === nMesh) return { kind: 'node', id: NN_(i) };
+    if (o === gateMesh) return { kind: 'node', id: GATE };
+    if (o === kernMesh && kernUnit >= 0) { kernMesh.getMatrixAt(i, tmpM); return { kind: 'node', id: NL1(kernUnit), at: V().setFromMatrixPosition(tmpM) }; } }
+  if (!withLines) return null;
+  ray.params.Line.threshold = 0.0035 * camera.position.distanceTo(controls.target);
+  for (const h of ray.intersectObject(lines, false)) { const ci = Math.floor(h.index / (SEG * 2)); if (connIsoC[ci] >= 0.5 && conns[ci].src >= 0 && (detail || conns[ci].k < K_W1 || conns[ci].k > K_W3)) return { kind: 'conn', i: ci }; }   // at overview single weights are not drawn, so not pickable
+  return null;
+}
+const unitOf = id => id >= C && id < C + H1 ? [1, id - C, A.L1[id - C]] : id >= C + H1 && id < C + H1 + H2 ? [2, id - C - H1, A.L2[id - C - H1]] : null;
+const nodeName = id => { const u = unitOf(id); if (u) return `L${u[0]}#${u[1]} ${u[2].name}`;
+  if (id < C) return `${chName(id)} (ch${id})`; if (id === GATE) return 'gate'; if (id < NN_(0)) return 'Δ' + chName(id - ND(1) + 1); return 'new ' + chName(id - NN_(0)); };
+const TAP_WORD = ['upper-left', 'upper', 'upper-right', 'left', 'own', 'right', 'lower-left', 'lower', 'lower-right'];
+const sgn = w => (w < 0 ? '− ' : '+ ') + fmt(Math.abs(w));
+function formula(terms, b, wrap) { const t = [...terms].sort((p, q) => Math.abs(q[1]) - Math.abs(p[1])), sh = t.slice(0, 10).map(([n, w]) => `${sgn(w)}·${n}`).join(' ');
+  return `${wrap}(${fmt(b)} ${sh}${t.length > 10 ? ` … +${t.length - 10} more` : ''})`; }
+const rows = (arr, cols) => '<table>' + arr.map(r => '<tr>' + r.map((v, i) => `<td class="${i >= cols ? 'n' : ''}">${v}</td>`).join('') + '</tr>').join('') + '</table>';
+const head = (title, g) => `<span class="x" id="infoX">×</span><div class="ttl" style="color:rgb(${(ACC[g] || INK).map(v => v * 255 | 0)})">${title}</div><div class="k">${GROUP_LABEL[g] || g || ''}</div><!--wwd-->`;
+let pinned = null, lastInfo = 0;
+function infoHTML(o) {
+  const T = ca.trace, at = `cell (${T.x}, ${T.y}), step ${T.t}`;
+  if (o.kind === 'cell') { const s = displayBuf(), b = (o.y * D + o.x) * C;
+    return head(`world cell (${o.x}, ${o.y})`, 'IMG') + `<div>${cellWords(s, o.x, o.y)}</div>` +
+      rows(CH_NAMES.map((n, c) => [n, fmt(s[b + c])]), 1) + `<div class="k">double-click (or the focus tool) to follow this cell</div>`; }
+  if (o.kind === 'conn') { const cn = conns[o.i];
+    if (cn.k === K_W1) { const u = A.L1[cn.b], x = T.patch[cn.tap * C + cn.ch];
+      return head(`W1[ky=${(cn.tap / 3) | 0}, kx=${cn.tap % 3}, ${chName(cn.ch)}, unit ${cn.b}] = ${fmt(cn.w)}`, u.g) +
+        rows([['reads', `${chName(cn.ch)} of the ${TAP_WORD[cn.tap]} cell`], ['into', `L1#${cn.b} ${u.name}`], ['x now', T.inGrid[cn.tap] ? fmt(x) : '0 (pad)'], ['x·w', fmt(x * cn.w)]], 1) + `<div class="k">${at}</div>`; }
+    if (cn.k === K_W2) return head(`W2[${cn.a} → ${cn.b}] = ${fmt(cn.w)}`, A.L2[cn.b].g) + rows([['from', 'L1#' + cn.a + ' ' + A.L1[cn.a].name],
+      ['into', 'L2#' + cn.b + ' ' + A.L2[cn.b].name], ['relu(h1) now', fmt(T.h1[cn.a])], ['h1·w', fmt(T.h1[cn.a] * cn.w)]], 1);
+    if (cn.k === K_W3) return head(`W3[${cn.a} → ${chName(cn.b)}] = ${fmt(cn.w)}`, A.L2[cn.a].g) + rows([['from', 'L2#' + cn.a + ' ' + A.L2[cn.a].name],
+      ['writes', 'Δ' + chName(cn.b)], ['relu(h2) now', fmt(T.h2[cn.a])], ['h2·w', fmt(T.h2[cn.a] * cn.w)]], 1);
+    if (cn.k === K_RES || cn.k === K_CH0) return head(`residual ${chName(cn.ch)}`, chGroup(cn.ch)) + `<div>${cn.ch ? 'old value carried to the new state (new = old + gated Δ)' : 'IMG is copied unchanged: split sizes [1, 11]'}</div>` + rows([['old', fmt(T.old[cn.ch])]], 1);
+    if (cn.k === K_DNEW) return head('gated Δ' + chName(cn.ch), chGroup(cn.ch)) + rows([['Δ', fmt(T.upd[cn.ch - 1])], ['noise', fmt(T.noise[cn.ch - 1])], ['× gate', T.gate], ['= ', fmt(T.gated[cn.ch - 1])]], 1);
+    if (cn.k === K_GATEIN) return head('alive test', 'IMG') + `<div>IMG of the cell itself (pre-step) &gt; ${M.aliveThr}; no neighbourhood max-pool</div>` + rows([['IMG', fmt(T.old[0])]], 1);
+    return null; }
+  const id = o.id, u = unitOf(id);
+  if (u) { const [layer, idx, un] = u, pre = layer === 1 ? T.h1pre[idx] : T.h2pre[idx];
+    if (un.g === 'unused') return head(`L${layer}#${idx} unused`, 'unused') + `<div>${G_TEXT.unused}</div>`;
+    const deadNote = un.dead ? '<div style="color:#d08770">dead end: no outgoing weights — computed, but nothing downstream reads it.</div>' : '';
+    const terms = layer === 1 ? un.ins.map(e => [chName(e.c) + TAP_ARROW[e.tap], e.w]) : un.ins.map(e => [A.L1[e.i].name, e.w]);
+    const contrib = layer === 1 ? un.ins.map(e => [`${chName(e.c)}${TAP_ARROW[e.tap]}`, e.w, T.inGrid[e.tap] ? T.patch[e.tap * C + e.c] : 0]) : un.ins.map(e => [`L1#${e.i} ${A.L1[e.i].name}`, e.w, T.h1[e.i]]);
+    contrib.sort((p, q) => Math.abs(q[1] * q[2]) - Math.abs(p[1] * p[2]));
+    const outs = layer === 1 ? un.outs.map(e => [`L2#${e.j} ${A.L2[e.j].name}`, fmt(e.w)]) : un.outs.map(e => ['Δ' + chName(e.c), fmt(e.w)]);
+    const twin = un.twin !== undefined ? `<div class="k">primed twin of L1#${un.twin}: together they form one ramp clamp(…, 0, 1)</div>` : '';
+    return head(`L${layer}#${idx} · ${un.name}`, un.g) + deadNote + `<div class="f">${formula(terms, un.b, 'relu')}</div>` + twin + (layer === 1 ? kernelHTML(un, T) : barsHTML(un, T)) +
+      rows([['pre-activation', fmt(pre)], ['after ReLU', fmt(Math.max(0, pre))]], 1) + `<div class="k">${at}</div>` +
+      `<div class="k" style="margin-top:6px">incoming · ${un.ins.length} non-zero (top by |w·x|)</div>` +
+      rows([['input', 'w', 'x', 'w·x'], ...contrib.slice(0, 10).map(([n, w, x]) => [n, fmt(w), fmt(x), fmt(w * x)])], 1) +
+      `<div class="k" style="margin-top:6px">outgoing · ${outs.length} non-zero</div>` + rows(outs.slice(0, 10), 1) +
+      `<div class="k" style="margin-top:6px">${G_TEXT[layer === 2 && un.g === 'clock' ? 'clockL2' : un.g] || ''}</div>`; }
+  if (id === GATE) return head('gate', 'IMG') + rows([['IMG (pre-step)', fmt(T.old[0])], ['alive: IMG > ' + M.aliveThr, T.alive], ['fire: rand ≤ ' + ca.fireRate, T.fire], ['gate = fire ∧ alive', T.gate]], 1) +
+    '<div class="k">fire_rate is fixed at 1.0: give and take are one decision read by two cells on the same step.</div>';
+  const isIn = id < C, isD = id >= ND(1) && id < NN_(0), c = isIn ? id : isD ? id - ND(1) + 1 : id - NN_(0);
+  const writers = A.L2.filter(v => v.outs.some(e => e.c === c)), readers = A.L1.filter(v => v.ins.some(e => e.c === c));
+  let body = '';
+  if (isIn) { const v = tap => T.inGrid[tap] ? fmt(T.patch[tap * C + c]) : '0 pad';
+    body = `<div class="k">3×3 patch (row above first), ${at}</div>` + rows([[v(0), v(1), v(2)], [v(3), v(4), v(5)], [v(6), v(7), v(8)]], 0) +
+      `<div class="k" style="margin-top:6px">read by ${readers.length} L1 units (${S.ch1.filter(x => x === c).length} weights)</div>` +
+      rows(readers.slice(0, 12).map(r => [`L1#${r.h} ${r.name}`, r.ins.filter(e => e.c === c).map(e => (TAP_ARROW[e.tap] || '·') + fmt(e.w)).join(' ')]), 1); }
+  else if (isD) body = `<div class="f">${formula(writers.map(v => [v.name, v.outs.find(e => e.c === c).w]), M.b3[c - 1], 'Δ' + chName(c) + ' = ')}</div>` +
+    rows([['Δ', fmt(T.upd[c - 1])], ['noise', fmt(T.noise[c - 1])], ['gate', T.gate], ['gated Δ', fmt(T.gated[c - 1])]], 1) + `<div class="k">${at}</div>`;
+  else body = rows([['old', fmt(T.old[c])], ['gated Δ', c ? fmt(T.gated[c - 1]) : 'none (frozen)'], ['new', fmt(T.nw[c])]], 1) + `<div class="k">${at}</div>`;
+  return head(`${isIn ? '' : isD ? 'Δ' : 'new '}${chName(c)} (ch${c})`, chGroup(c)) + `<div>${CH_TEXT[chGroup(c)]}</div>` + body +
+    (c ? `<div class="k" style="margin-top:6px">written by ${writers.length} L2 units via W3: ${writers.map(v => v.name + ' ' + sgn(v.outs.find(e => e.c === c).w)).join(', ')}</div>` : '<div class="k" style="margin-top:6px">never written by the network</div>');
+}
+// diverging colour for a weight: sign → hue, |w| / range → saturation
+const wCol = (w, m) => { const t = Math.min(1, Math.abs(w) / m), c = w > 0 ? POS_W : NEG_W; return `rgb(${[0, 1, 2].map(k => Math.round(255 * (BG[k] + (c[k] - BG[k]) * (0.25 + 0.75 * t)))).join(',')})`; };
+function kernelHTML(un, T) {       // every non-zero 3×3 slice of this unit's kernel, with the patch, the products and their sum
+  const chans = [...new Set(un.ins.map(e => e.c))], m = Math.max(...un.ins.map(e => Math.abs(e.w))); let sum = 0, html = '';
+  for (const c of chans) {
+    const wt = tap => (un.ins.find(e => e.c === c && e.tap === tap) || { w: 0 }).w, x = tap => T.inGrid[tap] ? T.patch[tap * C + c] : 0;
+    const tbl = (cap, f) => `<table class="kern"><caption>${cap}</caption>` + [0, 1, 2].map(r => '<tr>' + [0, 1, 2].map(q => f(r * 3 + q)).join('') + '</tr>').join('') + '</table>';
+    html += `<div class="k" style="margin-top:6px">W1[:, :, ch${c} ${chName(c)}, unit ${un.h}] 3×3</div>` +
+      tbl('weights', t => wt(t) ? `<td style="background:${wCol(wt(t), m)};color:#0c0d0f">${fmt(wt(t))}</td>` : '<td class="z">0</td>') +
+      tbl('patch x', t => `<td>${T.inGrid[t] ? fmt(x(t)) : 'pad'}</td>`) +
+      tbl('w·x', t => { const v = wt(t) * x(t); sum += v; return wt(t) ? `<td>${fmt(v)}</td>` : '<td class="z">·</td>'; });
+  }
+  return html + `<div class="f">Σ w·x ${fmt(sum)} + b ${fmt(un.b)} = ${fmt(sum + un.b)} (pre-activation) → relu = ${fmt(Math.max(0, sum + un.b))}</div>` +
+    `<div class="k">colour: <span class="sw" style="background:${wCol(-m, m)}"></span>−${fmt(m)} … <span class="sw" style="background:${wCol(m, m)}"></span>+${fmt(m)}; empty cells are taps whose weight is exactly 0</div>`;
+}
+function barsHTML(un, T) {  // incoming weight × activation = contribution, as bars, summing to the pre-activation
+  const ins = un.ins.map(e => [`L1#${e.i} ${A.L1[e.i].name}`, e.w, T.h1[e.i]]).filter(r => r[2] !== 0), tot = ins.reduce((a, r) => a + r[1] * r[2], 0);
+  const m = Math.max(1e-9, ...ins.map(r => Math.abs(r[1] * r[2]))); ins.sort((p, q) => Math.abs(q[1] * q[2]) - Math.abs(p[1] * p[2]));
+  return `<div class="k" style="margin-top:6px">contributions w·x of the ${ins.length} active inputs (of ${un.ins.length} non-zero)</div><table>` +
+    ins.slice(0, 12).map(([n, w, x]) => `<tr><td>${n}</td><td class="n">${fmt(w)}×${fmt(x)}</td><td><span class="bar" style="width:${Math.round(70 * Math.abs(w * x) / m)}px;background:${w * x > 0 ? 'var(--pos)' : 'var(--neg)'}"></span> ${fmt(w * x)}</td></tr>`).join('') +
+    `</table>${ins.length > 12 ? `<div class="k">… ${ins.length - 12} smaller contributions not listed (included in Σ)</div>` : ''}<div class="f">Σ ${fmt(tot)} + b ${fmt(un.b)} = ${fmt(tot + un.b)} (pre-activation)</div>`;
+}
+function showInfo(o) { let h = o && infoHTML(o); if (h) { let p = null; try { p = parts(o); } catch (e) {} h = h.replace('<!--wwd-->', wwdHTML(p)); } $('infoBody').innerHTML = h || ''; if (h) $('infoX').onclick = () => { pinned = null; stickySel = null; refreshIso(); $('infoBody').innerHTML = ''; }; }
+function showGroupInfo(gi) {
+  pinned = null;
+  if (gi.kind === 'chgroup') $('infoBody').innerHTML = head(`${gi.txt} · ch ${gi.lo}..${gi.hi}`, gi.gid) + `<div>${CH_TEXT[gi.gid]}</div>`;
+  else if (gi.kind === 'ch') $('infoBody').innerHTML = head(`${chName(gi.c)} (ch${gi.c})`, chName(gi.c)) + `<div>${CH_TEXT[chName(gi.c)]}</div>`;
+  else $('infoBody').innerHTML = head(`layer ${gi.layer} · ${GROUP_LABEL[gi.g] || gi.g} · ${gi.n} units`, gi.g) + `<div>${(G_TEXT[gi.layer === 2 && gi.g === 'clock' ? 'clockL2' : gi.g]) || ''}</div>`;
+  const gp = gi.kind === 'ch' ? parts({ kind: 'node', id: IN(gi.c), tap: 4 }) : gi.kind === 'ugroup' ? { what: `Group “${esc(GROUP_LABEL[gi.g] || gi.g)}” of layer ${gi.layer}: ${gi.n} ReLU units`,
+    from: gi.layer === 1 ? 'W1 × the 3×3 patch of the focused cell, + b1 (models/model-graph.js)' : 'W2 × the layer-1 outputs, + b2 (models/model-graph.js)', does: esc(G_TEXT[gi.layer === 2 && gi.g === 'clock' ? 'clockL2' : gi.g] || '') } : null;
+  $('infoBody').innerHTML = $('infoBody').innerHTML.replace('<!--wwd-->', wwdHTML(gp));
+  $('infoX').onclick = () => { stickySel = null; refreshIso(); $('infoBody').innerHTML = ''; };
+}
+function refreshInfo(now) { if (pinned && now - lastInfo > 200) { lastInfo = now; showInfo(pinned); } }
+const tip = $('tip');
+// hover info box: lightweight version of the click inspector; shows after 800 ms rest on the same thing, fades 150 ms
+const HB = { key: null, timer: 0, fn: null, x: 0, y: 0, rect: null, shown: false };
+const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const first = t => (t || '').replace(/<[^>]+>/g, '').split(/(?<=[.;])\s/)[0];
+const hbox = (title, what, val, from, does) => `<b>${title}</b><div class="wwd">` + (what ? `<div class="w"><i>What is this</i>${what}</div>` : '') +
+  (from ? `<div class="s"><i>Where does it come from</i>${from}</div>` : '') + (does ? `<div class="w"><i>What does it do</i>${does}</div>` : '') + '</div>' +
+  (val !== undefined && val !== '' ? `<div class="v">now: ${val}</div>` : '');
+const wwdHTML = p => p ? `<div class="wwd"><div><i>What is this</i>${p.what}</div><div><i>Where does it come from</i>${p.from}</div><div><i>What does it do</i>${p.does}</div>${p.val !== undefined && p.val !== '' ? `<div class="vnow" style="margin-top:8px;padding-top:6px;border-top:1px solid var(--line)"><i>Value now</i>${p.val}</div>` : ''}</div>` : '';
+const byW = arr => [...arr].sort((p, q) => Math.abs(q.w) - Math.abs(p.w));
+const listW = (arr, name, n = 3) => { const t = byW(arr); return t.slice(0, n).map(e => `${name(e)} ${sgn(e.w)}`).join(', ') + (t.length > n ? ` … (+${t.length - n} more)` : ''); };
+function hbPlace() { const w = tip.offsetWidth, h = tip.offsetHeight, r = HB.rect;
+  let l, t;
+  if (r) { l = r.right + 8; t = r.top; if (l + w > innerWidth - 6) { l = r.left; t = r.bottom + 6; if (t + h > innerHeight - 6) t = r.top - h - 6; } }
+  else { l = HB.x + 16; t = HB.y + 18; if (l + w > innerWidth - 6) l = HB.x - w - 16; if (t + h > innerHeight - 6) t = HB.y - h - 18; }
+  tip.style.left = Math.max(4, Math.min(innerWidth - w - 4, l)) + 'px'; tip.style.top = Math.max(4, t) + 'px'; }
+function hbShow() { const h = HB.fn && HB.fn(); if (!h) { hbHide(true); return; } tip.innerHTML = h; HB.shown = true; tip.classList.add('on'); hbPlace(); }
+function hbHide(keepKey) { clearTimeout(HB.timer); HB.shown = false; tip.classList.remove('on'); if (!keepKey) HB.key = null; }
+function hbHover(key, fn, x, y, rect) {      // key null = nothing under the pointer
+  HB.x = x; HB.y = y; HB.rect = rect || null;
+  if (key === HB.key) { HB.fn = fn; if (HB.shown) { tip.innerHTML = fn(); hbPlace(); } return; }
+  hbHide(); HB.key = key; HB.fn = fn; if (key == null) return;
+  HB.timer = setTimeout(hbShow, 800);
+}
+// where a value comes from when it is not computed by the network from this cell's patch
+const PAGE_TOOLS = 'demo.js paint(): wall IMG←0, ground IMG←0.5, food IMG←1';
+function chSource(c) {
+  if (c === 0) return `not computed by the network: written only by the page — ${PAGE_TOOLS}, and New maze / Open field (demo.js newWorld). The output copies it unchanged (split [1, 11]).`;
+  if (c === CH_F) return 'computed by the network (the blob moves), but the page also writes it: blob tool F←1, Un-blob F←0 (demo.js paint), New maze / Open field place a 2×2 blob; Reset registers thresholds it at 0.5.';
+  return 'computed by the network on the last step. The page zeroes it when it paints a world cell (wall/ground/food), on New maze / Open field and on Reset registers (demo.js)' + (c === CH_CLK ? '; painting any world cell (wall/ground/food) then copies CLK from another open cell.' : '.');
+}
+const PAD_SRC = 'zero padding: this tap lies outside the 41×41 sheet; conv2d padding SAME reads 0 there (models/model-graph.js).';
+const NOISE_SRC = () => `noise added by the page before the gate: N(0, 0.02) per channel when “noise” is on, else 0 (demo.js:308, 368) — now ${ca.noise ? 'on' : 'off'}.`;
+const GATE_SRC = `fire mask: rand ≤ fire_rate, and the page fixes fire_rate = 1.0 (demo.js:367), so it always fires; alive: own pre-step IMG &gt; ${fmt(M.aliveThr)}.`;
+// which cells read channel c next step, from the live non-zero W1 taps: the centre tap is the cell itself; the tap at offset (dy, dx) is read by the cell at (−dy, −dx)
+function readersOf(c) {
+  const taps = new Set(); for (const v of A.L1) if (!v.dead) for (const e of v.ins) if (e.c === c) taps.add(e.tap);
+  if (!taps.size) return 'no live layer-1 unit reads it';
+  const WHO = { 1: 'the neighbour below', 3: 'the right neighbour', 5: 'the left neighbour', 7: 'the neighbour above', 0: 'the lower-right neighbour', 2: 'the lower-left neighbour', 6: 'the upper-right neighbour', 8: 'the upper-left neighbour' };
+  const nb = [...taps].filter(t => t !== 4).sort();
+  if (!nb.length) return 'only this cell (centre tap) reads it';
+  if (nb.length === 4 && [1, 3, 5, 7].every(t => taps.has(t))) return (taps.has(4) ? 'this cell and ' : '') + 'its 4 orthogonal neighbours read it through their patch';
+  return (taps.has(4) ? 'this cell, ' : '') + nb.map(t => WHO[t]).join(', ') + ' read it through their patch';
+}
+// parts(o): the three-line explanation of any pickable thing, derived from the real non-zero weights at run time
+function parts(o) {
+  const T = ca.trace, fc = `(${T.x}, ${T.y})`;
+  if (o.kind === 'cell') { const sb = displayBuf(), b = (o.y * D + o.x) * C, wall = !(world.img[o.y * D + o.x] > M.aliveThr);
+    return { t: `cell (${o.x}, ${o.y})`, what: `World cell (${o.x}, ${o.y}) of the ${D}×${D} sheet: ${esc(cellWords(sb, o.x, o.y))}`,
+      from: `IMG (wall 0 / ground 0.5 / food 1) is written only by the page: paint tools and New maze / Open field (demo.js paint, newWorld). Channels 1..${C - 1} are this cell's own network output from the previous step (new = old + gated Δ), unless the page overwrote them (paint tools, New maze / Open field, Reset registers; demo.js)${o.x === T.x && o.y === T.y ? ' — the step shown in the pipeline' : ''}.`,
+      does: wall ? `nothing: IMG ≤ ${fmt(M.aliveThr)} fails the alive test, so the gate is 0 and it never updates; its registers are zero except a frozen CLK copy, which no neighbour reads; neighbours do read its IMG = 0 (it looks like a wall).`
+        : `runs the same network on its own 3×3×${C} patch every step; its new state is then read by itself and its 4 orthogonal neighbours (only those taps reach the state). Click to inspect, double-click to follow.`,
+      val: `IMG ${fmt(sb[b])} · F ${fmt(sb[b + CH_F])} · SC ${fmt(sb[b + CH_SC])} · CLK ${fmt(sb[b + CH_CLK])}` }; }
+  if (o.kind === 'conn') { const cn = conns[o.i];
+    if (cn.k === K_W1) { const u = A.L1[cn.b], x = T.inGrid[cn.tap] ? T.patch[cn.tap * C + cn.ch] : 0;
+      return { t: `W1 weight ${fmt(cn.w)}`, what: `One non-zero weight of the layer-1 3×3 kernel: W1[ky ${(cn.tap / 3) | 0}, kx ${cn.tap % 3}, ch${cn.ch} ${chName(cn.ch)} → unit ${cn.b}]`,
+        from: `a constant in models/model-graph.js; its input is ${chName(cn.ch)} of the ${TAP_WORD[cn.tap]} cell of ${fc}${T.inGrid[cn.tap] ? '' : ' — outside the sheet, so 0 (zero padding)'}`,
+        does: `adds w·x into L1#${cn.b} ${esc(u.name)}${u.dead ? ' (a dead end: nothing downstream reads it)' : ''}`, val: `x ${fmt(x)} · w·x ${fmt(x * cn.w)}` }; }
+    if (cn.k === K_W2) return { t: `W2 weight ${fmt(cn.w)}`, what: `One non-zero weight of layer 2 (1×1): W2[L1#${cn.a} → L2#${cn.b}]`,
+      from: `a constant in models/model-graph.js; its input is relu(h1) of L1#${cn.a} ${esc(A.L1[cn.a].name)}`, does: `adds w·h1 into L2#${cn.b} ${esc(A.L2[cn.b].name)}`, val: `h1 ${fmt(T.h1[cn.a])} · w·h1 ${fmt(T.h1[cn.a] * cn.w)}` };
+    if (cn.k === K_W3) return { t: `W3 weight ${fmt(cn.w)}`, what: `One non-zero weight of layer 3: W3[L2#${cn.a} → Δ${chName(cn.b)}]`,
+      from: `a constant in models/model-graph.js; its input is relu(h2) of L2#${cn.a} ${esc(A.L2[cn.a].name)}`, does: `adds w·h2 into Δ${chName(cn.b)}, which (gated) is added to the cell's old ${chName(cn.b)}`, val: `h2 ${fmt(T.h2[cn.a])} · w·h2 ${fmt(T.h2[cn.a] * cn.w)}` };
+    if (cn.k === K_RES || cn.k === K_CH0) return { t: `residual ${chName(cn.ch)}`, what: cn.ch ? `The residual path of channel ${cn.ch} ${chName(cn.ch)}` : 'The IMG copy path (channel 0)',
+      from: `the focused cell's own pre-step ${chName(cn.ch)} (centre tap of the patch)`, does: cn.ch ? `carries the old value to the new state: new ${chName(cn.ch)} = old + gated Δ` : 'copies IMG unchanged into the new state (the output split is [1, 11]: the network never writes IMG)', val: fmt(T.old[cn.ch]) };
+    if (cn.k === K_DNEW) return { t: `gated Δ${chName(cn.ch)}`, what: `The gated update of channel ${cn.ch} ${chName(cn.ch)}`, from: `layer-3 output Δ${chName(cn.ch)} + noise, × gate. ${NOISE_SRC()}`, does: `is added to the old ${chName(cn.ch)} to give the new value`, val: fmt(T.gated[cn.ch - 1]) };
+    if (cn.k === K_GATEIN) return { t: 'alive test', what: 'The alive test of the gate', from: `the focused cell's own pre-step IMG (no neighbourhood max-pool). ${chSource(0)}`, does: `opens the gate when IMG &gt; ${fmt(M.aliveThr)}; walls (IMG 0) never update`, val: fmt(T.old[0]) };
+    return null; }
+  const id = o.id, u = unitOf(id);
+  if (u) { const [layer, idx, un] = u, gl = esc(GROUP_LABEL[un.g] || un.g), role = esc(first(G_TEXT[layer === 2 && un.g === 'clock' ? 'clockL2' : un.g]));
+    if (un.g === 'unused') return { t: `L${layer}#${idx} unused`, what: `Layer-${layer} unit #${idx}: an unused slot`, from: `nothing: all its weights and its bias b${layer} are exactly 0 in models/model-graph.js`, does: 'nothing: it is always 0 and nothing reads it', val: '0' };
+    const from = layer === 1 ? `relu(b1 ${fmt(un.b)} + Σ of ${un.ins.length} non-zero W1 weights × the 3×3 patch around ${fc}); largest: ${listW(un.ins, e => chName(e.c) + ' ' + TAP_WORD[e.tap])}`
+      : `relu(b2 ${fmt(un.b)} + Σ of ${un.ins.length} non-zero W2 weights × layer-1 outputs); largest: ${listW(un.ins, e => 'L1#' + e.i + ' ' + esc(A.L1[e.i].name))}`;
+    const does = un.dead ? `nothing downstream: it has no outgoing weights (dead end), so its value never reaches the state. (${role})`
+      : layer === 1 ? `${role} Feeds ${un.outs.length} layer-2 unit${un.outs.length > 1 ? 's' : ''} via W2: ${listW(un.outs, e => 'L2#' + e.j + ' ' + esc(A.L2[e.j].name))}.`
+      : `${role} Writes via W3 into ${un.outs.map(e => 'Δ' + chName(e.c) + ' ' + sgn(e.w)).join(', ')}; the gated Δ is added to the cell's old value.`;
+    return { t: `L${layer}#${idx} · ${esc(un.name)}`, what: `Layer-${layer} unit #${idx} “${esc(un.name)}” (group ${gl}): one ReLU neuron of the ${layer === 1 ? '3×3 convolution (W1)' : '1×1 layer (W2)'}`,
+      from, does, val: `pre ${fmt(layer === 1 ? T.h1pre[idx] : T.h2pre[idx])} → relu ${fmt(layer === 1 ? T.h1[idx] : T.h2[idx])}` }; }
+  if (id === GATE) return { t: 'gate', what: 'The update gate of the focused cell (one number, 0 or 1)', from: GATE_SRC + ' ' + `(alive = IMG ${fmt(T.old[0])} &gt; ${fmt(M.aliveThr)})`,
+    does: 'multiplies every Δ: 1 → the network\'s update is added to the state, 0 → nothing is written (a wall is not a cell)', val: `alive ${T.alive} · fire ${T.fire} · gate ${T.gate}` };
+  const isIn = id < C, isD = id >= ND(1) && id < NN_(0), c = isIn ? id : isD ? id - ND(1) + 1 : id - NN_(0);
+  const writers = A.L2.filter(v => v.outs.some(e => e.c === c)).map(v => ({ j: v.j, name: v.name, w: v.outs.find(e => e.c === c).w }));
+  const meaning = esc(first(CH_TEXT[chGroup(c)]));
+  if (isIn) { const tap = o.tap ?? 4, out = !T.inGrid[tap], cx = T.x + (tap % 3) - 1, cy = T.y + ((tap / 3) | 0) - 1;
+    const rd = []; for (const v of A.L1) for (const e of v.ins) if (e.c === c && e.tap === tap) rd.push({ h: v.h, name: v.name, w: e.w, dead: v.dead });
+    const where = tap === 4 ? `the focused cell ${fc}` : `the ${TAP_WORD[tap]} neighbour (${cx}, ${cy}) of ${fc}`;
+    return { t: `${chName(c)} (ch${c}) · ${TAP_WORD[tap]} tap`, what: `State channel ${c} “${chName(c)}” of ${where}, as one input of the 3×3×${C} perception patch — ${meaning}`,
+      from: out ? PAD_SRC : `that cell's state after the previous step. ${c ? `The network last wrote it through layer-3 output Δ${chName(c)} (${writers.length ? listW(writers, e => 'L2#' + e.j + ' ' + esc(e.name)) : 'only the constant b3'}); ` : ''}${chSource(c)}`,
+      does: rd.length ? `read through this tap by ${rd.length} layer-1 unit${rd.length > 1 ? 's' : ''}: ${listW(rd, e => 'L1#' + e.h + ' ' + esc(e.name) + (e.dead ? ' (dead end)' : ''))}` : 'nothing: no non-zero W1 weight reads this channel at this tap',
+      val: out ? '0 (pad)' : fmt(T.patch[tap * C + c]) }; }
+  if (isD) return { t: `Δ${chName(c)}`, what: `Layer-3 output Δ${chName(c)} (W3 column ${c}): the proposed change of channel ${c} for ${fc}`,
+    from: `W3·h2 + b3 ${fmt(M.b3[c - 1])}; ${writers.length ? `written by ${writers.length} L2 unit${writers.length > 1 ? 's' : ''}: ${listW(writers, e => 'L2#' + e.j + ' ' + esc(e.name))}` : 'no L2 unit writes it: only the constant b3'}. No activation.`,
+    does: `+ noise, × gate, then added to the old ${chName(c)}: new = old + gated Δ. ${NOISE_SRC()}`, val: `Δ ${fmt(T.upd[c - 1])} · noise ${fmt(T.noise[c - 1])} · gated ${fmt(T.gated[c - 1])}` };
+  const nrd = A.L1.filter(v => !v.dead && v.ins.some(e => e.c === c)).length;   // readersOf: from the live non-zero W1 taps of channel c
+  return { t: `new ${chName(c)} (ch${c})`, what: `The new value of channel ${c} “${chName(c)}” for ${fc} after this step — ${meaning}`,
+    from: c ? `old ${chName(c)} ${fmt(T.old[c])} (residual) + gated Δ${chName(c)} ${fmt(T.gated[c - 1])} from layer 3` : `copied unchanged from the old IMG: the network never writes it. ${chSource(0)}`,
+    does: `written back into grid cell ${fc} (the vivid write-back arc); next step ${readersOf(c)} — ${nrd} live layer-1 unit${nrd === 1 ? '' : 's'} read ${chName(c)}`,
+    val: c ? `${fmt(T.old[c])} + ${fmt(T.gated[c - 1])} = ${fmt(T.nw[c])}` : fmt(T.nw[0]) };
+}
+const boxOf = o => { const p = parts(o); return p ? hbox(p.t, p.what, p.val, p.from, p.does) : ''; };
+const nodeBox = o => boxOf(o), cellBox = (x, y) => boxOf({ kind: 'cell', x, y });
+function connBox(cn) { const i = conns.indexOf(cn), p = parts({ kind: 'conn', i });
+  if (p) return hbox(p.t, p.what, p.val, p.from, p.does);
+  if (cn.k === K_GATHER) return hbox('gather', `The read of the ${TAP_WORD[cn.tap]} cell of the focused cell into the perception patch`, '', `that cell's ${C}-channel state after the previous step`, 'fills one 3×3 column of the patch that layer 1 reads');
+  return hbox(esc(nodeName(cn.src)) + ' → ' + esc(nodeName(cn.dst)), 'a data path of the step', '', esc(nodeName(cn.src)), 'carries its value to ' + esc(nodeName(cn.dst)));
+}
+function dialAt(ev) { tmpV.set(DIAL.x, DIAL.y, 0).project(camera); const cx = (tmpV.x * 0.5 + 0.5) * innerWidth, cy = (-tmpV.y * 0.5 + 0.5) * innerHeight;
+  tmpV.set(DIAL.x + DIAL.r, DIAL.y, 0).project(camera); const rr = Math.abs((tmpV.x * 0.5 + 0.5) * innerWidth - cx);
+  return Math.hypot(ev.clientX - cx, ev.clientY - cy) < rr; }
+const clockBox = () => { const k = Math.round(ca.trace.old[CH_CLK] / 10);
+  return hbox('clock (CLK, ch7)', 'A dial of the focused cell\'s CLK register: count 0..47 = CLK/10, 12 counts per direction ↑ ↓ ← →', `count ${k} of the focus cell`,
+    'the network itself (+10 per step via b3, wraps after 470 via tick / clk.hi); the page zeroes it on New maze / Open field / Reset registers and copies it from another open cell into any cell painted wall/ground/food (demo.js paint)',
+    'selects which clock window is open: the field, decide, propagate and move counts per direction, so all cells act on the same step'); };
+// the layer headers sit under the canvas, so the canvas forwards hover / click to them by their on-screen rectangle
+function headerAt(ev) { for (const L of labels) { if (!L.back || !L.obj.visible) continue; const r = L.el.getBoundingClientRect();
+  if (r.width && ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom) return L; } return null; }
+function hoverAt(ev) {
+  const o = pick(ev);
+  if (o?.kind === 'cell') hbHover(null);     // grid cells: no hover box; their details go to the inspector after the dwell
+  else if (o?.kind === 'node') hbHover('n' + o.id + ':' + o.tap, () => nodeBox(o), ev.clientX, ev.clientY);
+  else if (o?.kind === 'conn') hbHover('k' + o.i, () => connBox(conns[o.i]), ev.clientX, ev.clientY);
+  else { const a = aggAt(ev);
+    if (a) hbHover(a, () => hbox('strand', 'An aggregate strand standing for real non-zero weights: ' + esc(aggText(a)), '', 'constants in models/model-graph.js', 'summarises them at overview; click a node or zoom in to see every single weight'), ev.clientX, ev.clientY);
+    else if (dialAt(ev)) hbHover('dial', clockBox, ev.clientX, ev.clientY);
+    else if (headerAt(ev)) { const L = headerAt(ev); hbHover(L, () => labelBox(L), ev.clientX, ev.clientY, L.el.getBoundingClientRect()); }
+    else hbHover(null); }
+  const hs = o?.kind === 'node' ? [o.id] : null;
+  if ((hs?.[0]) !== (hoverSel?.[0])) { hoverSel = hs; refreshIso(); }
+  const dk = o ? (o.kind === 'cell' ? 'c' + o.x + ',' + o.y : o.kind === 'node' ? 'n' + o.id + ':' + o.tap : o.kind + ':' + (o.i ?? '')) : null;
+  if (dk !== INS.key) { clearTimeout(INS.t); INS.key = dk; if (dk && !pinned) INS.t = setTimeout(() => { if (!pinned && INS.key === dk) showInfo(o); }, 800); }
+}
+const INS = { key: null, t: 0 };     // inspector dwell: updates only after the pointer rests 800 ms on the same thing
+// hover boxes on the HTML labels (headers, group labels, anchors)
+function labelBox(L) {
+  const g = groupLabels.find(q => q.L === L), t = L.el.innerHTML.replace(/<[^>]+>/g, "");
+  if (g?.kind === 'ch') { const rd = A.L1.filter(v => v.ins.some(e => e.c === g.c)).length;
+    return hbox(`${chName(g.c)} (ch${g.c})`, `State channel ${g.c} “${chName(g.c)}”: its 3×3 column of the perception patch — ${esc(first(CH_TEXT[chGroup(g.c)]))}`, 'focus cell: ' + fmt(ca.trace.old[g.c]), chSource(g.c), `read by ${rd} layer-1 unit${rd === 1 ? '' : 's'} through W1`); }
+  if (g?.kind === 'u') { const G = esc(GROUP_LABEL[g.g] || g.g);
+    return hbox(`layer ${g.layer} · ${G}`, `Group “${G}” of layer ${g.layer}: ${g.n} ReLU units`, `${g.n} units`, g.layer === 1 ? 'W1 × the 3×3 patch of the focused cell, + b1' : 'W2 × the layer-1 outputs, + b2',
+      esc(G_TEXT[g.layer === 2 && g.g === 'clock' ? 'clockL2' : g.g] || '')); }
+  if (t.startsWith('the world')) return hbox('the world', `The ${D}×${D} sheet of cells × ${C} channels, coloured as demo.js draws it`, '', 'IMG from the page (paint tools, New maze / Open field); channels 1..11 from the network, every step', 'every cell runs this same network on its own 3×3 patch each step');
+  if (t.startsWith('perception')) return hbox('perception', `The 3×3×${C} patch around the focused cell (SAME zero padding)`, '', 'the pre-step state of the focused cell and its 8 neighbours (the vivid source strands)', 'the only input of layer 1');
+  if (t.startsWith('layer 1')) return hbox('layer 1 · conv 3×3', `The 3×3 convolution: ${H1} ReLU units`, `${NNZ[0]} non-zero weights`, 'W1 and b1, constants in models/model-graph.js, applied to the patch', 'feeds layer 2 through W2');
+  if (t.startsWith('layer 2')) return hbox('layer 2 · 1×1', `The 1×1 layer: ${H2} ReLU units`, `${NNZ[1]} non-zero weights`, 'W2 and b2 (models/model-graph.js) applied to the layer-1 outputs', 'feeds the Δ outputs through W3');
+  if (t.startsWith('layer 3')) return hbox('layer 3 · Δ', `The output layer: Δ for channels 1..${C - 1}, no activation`, `${NNZ[2]} non-zero weights`, 'W3·h2 + b3 (models/model-graph.js)', 'proposes the change of each channel; ' + NOISE_SRC());
+  if (t.startsWith('new state')) return hbox('new state', 'The focused cell\'s state after this step', '', 'old state (residual) + gated Δ; IMG copied', 'written back into the cell (vivid write-back arc); its 4 neighbours read it next step (for IMG, PUB, F, GO, VS; the other channels only the cell itself reads)');
+  if (t.startsWith('gate')) return nodeBox({ kind: 'node', id: GATE });
+  if (t.startsWith('IMG: no output')) return hbox('IMG has no output', 'The empty slot of channel 0 in layer 3', '', 'W3 has 11 columns (ch1..11); ' + chSource(0), 'nothing: IMG is copied unchanged');
+  if (t.startsWith('residual')) return hbox('residual', 'The skip path of the old state', '', 'the focused cell\'s own pre-step state', 'new = old + gated Δ; IMG copied');
+  if (t.startsWith('alive test')) return hbox('alive test', 'The alive test of the gate', fmt(ca.trace.old[0]), 'own pre-step IMG; ' + chSource(0), `opens the gate when IMG &gt; ${fmt(M.aliveThr)}`);
+  if (t.startsWith('input: pointer')) return hbox('input: pointer (paint)', 'The page\'s edits entering the world between steps',
+    `last paint: ${evt.i >= 0 ? `cell (${evt.i % D}, ${(evt.i / D) | 0})` : 'none'}`, 'your pointer, through demo.js paint(): blob F←1, Un-blob F←0, wall/ground/food set IMG and zero ch1..11 (F kept unless wall), then CLK is copied from another open cell. No keyboard input.', 'overwrites the cell\'s state before the next step reads it');
+  if (t.startsWith('clock')) return clockBox();
+  if (t.startsWith('0 pad')) return hbox('0 pad', 'A patch tap outside the sheet', '0', PAD_SRC, 'contributes 0 to every unit that reads it');
+  return null;
+}
+for (const L of labels) { if (L === kernLbl || (L.lod === 2 && !L.el.onclick && L.el.style.pointerEvents === 'none' && !L.pad)) continue;
+  if (!labelBox(L)) continue;
+  L.el.title = ''; if (L.el.style.pointerEvents === 'none') L.el.style.pointerEvents = 'auto';
+  L.el.addEventListener('pointerenter', ev => hbHover(L, () => labelBox(L), ev.clientX, ev.clientY, L.el.getBoundingClientRect()));
+  L.el.addEventListener('pointerleave', () => hbHover(null));
+  L.el.addEventListener('pointerdown', () => hbHide()); }
+
+// =====================================================================================================
+// §12  input: the demo's paint tools; focus; UI controls
+// =====================================================================================================
+let tool = 'blob', drawing = false, last = null, downXY = null;
+const events = [];
+function logEvent(txt) { events.unshift(`step ${ca.t}: ${txt}`); events.length = Math.min(events.length, 4); $('events').innerHTML = events.join('<br>'); }
+function paintCell(y, x) {     // demo.js paint(); the displayed pre-step state follows while a step is on show
+  const i = world.paint(ca.state, y, x, tool); if (i < 0) return;
+  if (!runMode && phase < 9) { const keep = world.img[i]; world.paint(ca.prev, y, x, tool); world.img[i] = keep; }
+  ca.dirty[i] = 1; gridDirty = true; evt.t = ca.t; showEvent(i);
+}
+function gridXY(ev) {
+  ndc.set(ev.clientX / innerWidth * 2 - 1, -ev.clientY / innerHeight * 2 + 1); ray.setFromCamera(ndc, camera);
+  if (!ray.ray.intersectPlane(gridPlane, tmpV)) return null;
+  return [Math.floor((GT - tmpV.y) / GC), Math.floor((tmpV.x - GL) / GC)];       // [y, x] like demo.js cellOf
+}
+const WHAT = { blob: 'F ← 1', rub: 'F ← 0', wall: 'IMG ← 0, registers ← 0, CLK copied', ground: 'IMG ← 0.5, registers ← 0 (F kept), CLK copied', food: 'IMG ← 1 (food), registers ← 0 (F kept), CLK copied' };
+const line = (y0, x0, y1, x1) => { let y = y0, x = x0; paintCell(y, x);
+  while (y !== y1 || x !== x1) { if (Math.abs(y1 - y) >= Math.abs(x1 - x)) y += Math.sign(y1 - y); else x += Math.sign(x1 - x); paintCell(y, x); } };
+const edit = ev => { const g = gridXY(ev); if (!g) return; const [y, x] = g;
+  if (last && (last[0] !== y || last[1] !== x)) line(last[0], last[1], y, x); else paintCell(y, x); last = [y, x]; updateStatus(0); };
+function setFocus(x, y) { focus.x = Math.max(0, Math.min(D - 1, x)); focus.y = Math.max(0, Math.min(D - 1, y)); ca.retrace(focus.x, focus.y); refocusGeometry(); onTrace(); }
+const cvs = renderer.domElement;
+cvs.addEventListener('pointerdown', ev => {
+  downXY = [ev.clientX, ev.clientY]; hbHide();
+  if (tool !== 'focus' && ev.button === 0) { const g = gridXY(ev);
+    if (g && CACore.inside(g[0], g[1])) { drawing = true; controls.enabled = false; last = null; edit(ev); logEvent(`${tool} at (${g[1]}, ${g[0]}): ${WHAT[tool]}`); } }
+}, true);
+let hoverT = 0;
+cvs.addEventListener('pointermove', ev => {
+  if (drawing) { edit(ev); return; }
+  if (ev.buttons) { hbHide(); return; }
+  const now = performance.now(); if (now - hoverT > 60) { hoverT = now; hoverAt(ev); }
+});
+cvs.addEventListener('dblclick', ev => { const g = gridXY(ev); if (g && CACore.inside(g[0], g[1])) setFocus(g[1], g[0]); });
+cvs.addEventListener('pointerleave', () => { hbHover(null); clearTimeout(INS.t); INS.key = null; if (hoverSel) { hoverSel = null; refreshIso(); } });
+addEventListener('pointerup', ev => {
+  if (drawing) { drawing = false; last = null; controls.enabled = true; return; }
+  if (!downXY || ev.target !== cvs || Math.hypot(ev.clientX - downXY[0], ev.clientY - downXY[1]) > 4) return;
+  const o = pick(ev);
+  if (o?.kind === 'cell') { setFocus(o.x, o.y); pinned = o; showInfo(o); frameCell(o.x, o.y); }
+  else if (o) { pinned = o; showInfo(o); if (o.kind === 'node') { stickySel = [o.id]; hoverSel = null; refreshIso(); flyClose(o); } }
+  else if (headerAt(ev)?.onClick) headerAt(ev).onClick();
+  else { const wasAway = bFull.classList.contains('on'); pinned = null; stickySel = null; hoverSel = null; refreshIso(); $('infoBody').innerHTML = '';
+    if (wasAway && !aggAt(ev)) { view_('all'); return; }       // click on empty space (not a drag): back to the full view
+    const a = aggAt(ev); if (a) { $('infoBody').innerHTML = `<div>${aggText(a)}</div><div class="k">At overview each strand stands for this many real non-zero weights between the two groups; zoom in or select a node to see every single one.</div>`; return; }
+    const r = ray.intersectObjects(regionPlanes, false)[0]; if (r) { view_(r.object.userData.k); if (r.object.userData.k === 'l1') openFilters(); } }     // empty space inside a layer: zoom to it
+});
+const TOOLS = { tBlob: 'blob', tRub: 'rub', tWall: 'wall', tGround: 'ground', tFood: 'food', tFocus: 'focus' };
+function setTool(t) { tool = t; for (const id in TOOLS) $(id).classList.toggle('on', TOOLS[id] === t); }
+for (const id in TOOLS) $(id).onclick = () => setTool(TOOLS[id]);
+function load(buf, why) { ca.load(buf); ca.prev.set(ca.state); ca.noiseBuf.fill(0); world.lastSmell = 0; evt.i = -1; refreshConn(INPUT_CONN); linePosA.needsUpdate = lineBaseA.needsUpdate = true;
+  logEvent(why); gridDirty = true; if (runMode) { ca.retrace(focus.x, focus.y); onTrace(); } else newCycle(); }
+function focusBlob() { for (let i = 0; i < D * D; i++) if (world.img[i] > 0.1 && ca.state[i * C + CH_F] > 0.5) { focus.x = i % D; focus.y = (i / D) | 0; break; } refocusGeometry(); }
+$('bMaze').onclick = () => { load(world.newWorld(true), 'new maze: food at one end, a 2×2 blob at the far end, registers 0'); focusBlob(); ca.retrace(focus.x, focus.y); onTrace(); };
+$('bField').onclick = () => { load(world.newWorld(false), 'open field: food and a 2×2 blob far apart'); focusBlob(); ca.retrace(focus.x, focus.y); onTrace(); };
+$('bReset').onclick = () => load(world.clearRegisters(ca.state), 'clear registers: world + F (thresholded at 0.5)');
+const toggleBtn = (id, get, set, text) => { const b = $(id); b.onclick = () => { set(!get()); b.classList.toggle('on', get()); if (text) b.textContent = text(); }; };
+toggleBtn('bNoise', () => ca.noise, v => ca.noise = v, () => 'noise σ ' + (ca.noise ? ca.sigma : 0));
+toggleBtn('bScent', () => showScent, v => { showScent = v; gridDirty = true; });
+toggleBtn('bTrail', () => showTrail, v => { showTrail = v; gridDirty = true; });
+let lastStatus = 0;
+function updateStatus(now) {     // demo.js status(): four lines
+  if (now && now - lastStatus < 250) return; lastStatus = now;
+  const b = world.readBlob(displayBuf());
+  if (b.best > 0) world.lastSmell = b.best; else if (!b.cells) world.lastSmell = 0;
+  const smell = b.best || world.lastSmell, out = [];
+  out.push(`clock <b>${b.clk}</b> / ${P - 1}  (${runMode || phase === 9 ? ca.t : Math.max(0, ca.t - 1)} steps, ${Math.round(rate)}/s)`);
+  out.push(`cells <b>${b.cells}</b> in <b>${b.pieces}</b> piece${b.pieces === 1 ? '' : 's'}` + (b.food ? `   eaten <b>${b.eaten}</b>/${b.food}` : ''));
+  out.push(smell > TBIG ? `smells food <b>${Math.round((BIG - smell) / STEP)}</b> cells away` : smell > 0 ? 'no food in reach — exploring' : 'nothing to go on yet');
+  const k = b.clk, w = k % 12 === 2 ? 'the field steps' : k % 12 === 3 ? 'every cell decides' : k % 12 === 11 ? 'the blob moves ' + ARROW[DIRS[(k / 12) | 0]] : k % 12 < 2 ? 'catching up' : 'the intent travels back';
+  out.push(`going <b>${b.going}</b>  ${w}`);   // demo.js wording
+  $('status').innerHTML = out.join('<br>');
+}
+const pause = () => { playing = false; $('bPlay').textContent = '▶'; };
+$('bPlay').onclick = () => { playing = !playing; $('bPlay').textContent = playing ? '❚❚' : '▶'; if (playing && !runMode && uT >= 1) uT = 0; };
+$('bPrev').onclick = () => { if (runMode) setRun(false); pause(); if (phase > 0) setPhase(phase - 1, 1); };
+$('bNext').onclick = () => { if (runMode) setRun(false); pause(); if (phase < 9) setPhase(phase + 1, 1); else { newCycle(); setPhase(0, 1); } };
+$('bStep').onclick = () => { if (runMode) setRun(false); pause(); newCycle(); setPhase(9, 1); };
+$('bRun').onclick = () => setRun(!runMode);
+$('bRunPlay').onclick = () => { if (!runMode) return; playing = !playing; $('bPlay').textContent = playing ? '❚❚' : '▶'; updTransport(); };
+$('bRestart').onclick = () => { if (!runMode) return; load(world.newWorld(true), 'restart: a random maze, food at one end, a 2×2 blob at the far end'); focusBlob(); ca.retrace(focus.x, focus.y); onTrace(); refreshIso();
+  playing = true; runStopAt = Infinity; $('bPlay').textContent = '❚❚'; updTransport(); };
+const speedEl = $('speed');
+function updSpeed() { const ni = +speedEl.value; if (ni !== speedIdx) { achievedTxt = ''; stepAcc = 0; } speedIdx = ni; $('speedLbl').textContent = runMode ? speedText() : SPEEDS[speedIdx][0] + ' s / phase'; }
+speedEl.oninput = updSpeed;
+addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  if (e.key === ' ') { e.preventDefault(); $(runMode ? 'bRunPlay' : 'bPlay').click(); } else if (runMode && (e.key === 'ArrowRight' || e.key === '.' || e.key === 'ArrowLeft' || e.key === ',')) {}
+  else if (e.key === 'r' || e.key === 'R') $('bRestart').click(); else if (e.key === 'ArrowRight' || e.key === '.') $('bNext').click(); else if (e.key === 'ArrowLeft' || e.key === ',') $('bPrev').click();
+  else if (e.key === 'Escape') { $('tip').classList.remove('on'); pinned = null; stickySel = null; refreshIso(); $('infoBody').innerHTML = ''; $('mat').style.display = 'none'; view_('all'); }
+  else if ('123456'.includes(e.key) && e.key.length === 1) view_(['grid', 'patch', 'l1', 'l2', 'out', 'all'][+e.key - 1]); });
+
+// =====================================================================================================
+// §13  camera flights and the story tours
+// =====================================================================================================
+const fly = { t: 1, p0: V(), p1: V(), t0: V(), t1: V(), arc: 0, dur: 1.2 };
+function flyTo(pos, tgt, dur = 1.2) { fly.p0.copy(camera.position); fly.t0.copy(controls.target); fly.p1.copy(pos); fly.t1.copy(tgt); fly.t = reduceMotion ? 1 : 0; fly.dur = dur;
+  fly.arc = 0.12 * fly.p0.distanceTo(fly.p1);     // a gentle dolly-out mid-flight: the move reads as a camera arc, not a straight zoom
+  if (reduceMotion) { camera.position.copy(pos); controls.target.copy(tgt); } }
+const REGIONS = { left: { x0: GL - 0.4, x1: PX + 1.4 }, hidden: { x0: L1X - LY1.w / 2 - 1.6, x1: L2X + LY2.w / 2 + 0.4 }, right: { x0: L2X - LY2.w / 2 - 1.2, x1: NX + 1.6 } };
+Object.assign(REGIONS, { grid: { x0: GL - 0.4, x1: GL + D * GC + 0.4 }, patch: { x0: PX - 2 * TS - 0.6, x1: PX + 2 * TS + 0.3 },
+  l1: { x0: L1X - LY1.w / 2 - 2.6, x1: L1X + LY1.w / 2 + 0.3 }, l2: { x0: L2X - LY2.w / 2 - 1.4, x1: L2X + LY2.w / 2 + 0.3 }, out: { x0: DX - 2 * OS - 0.6, x1: NX + 2 * OS + 0.6 } });
+for (const r of Object.values(REGIONS)) { r.y0 = -PANEL_TOP - 1.0; r.y1 = PANEL_TOP + 1.6; }
+// tour framings: fit a region of the pipeline into the unobstructed rect (right of the side panel, above the bar, left of the info panel)
+function frameBox(b) {
+  const W = innerWidth, H = innerHeight, l = $('left').getBoundingClientRect(), bar = $('bar').getBoundingClientRect(), info = $('info');
+  const infoW = $('infoBody').innerHTML && !info.classList.contains('min') ? info.getBoundingClientRect().width + 14 : 0;
+  let x0 = (l.right || 0) + 12, x1 = W - 16 - infoW, y0 = 50, y1 = (bar.top || H) - 8;
+  if (x1 - x0 < W * 0.3) { x0 = 0; x1 = W; }
+  const t = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+  const d = Math.max((b.x1 - b.x0) * H / ((x1 - x0) * 0.95), (b.y1 - b.y0) * H / ((y1 - y0) * 0.95)) / t, ppu = H / (t * d);
+  const cx0 = ((l.right || 0) + 12 + W - 16) / 2, want = (x0 + x1) / 2;          // the projection centre (view offset) vs the centre we want
+  const tgt = V().set((b.x0 + b.x1) / 2 + (cx0 - want) / ppu, (b.y0 + b.y1) / 2, 0);
+  flyTo(V().copy(tgt).addScaledVector(HOME_DIR, d), tgt);
+}
+const view_ = k => k === 'all' ? (closeFilters(), flyTo(HOME.pos, HOME.tgt)) : frameBox(REGIONS[k]);
+function openMatrix(which) {   // rows = inputs, cols = outputs, only the non-zero weights coloured, group boundaries ruled
+  const rowsU = which === 2 ? A.L1.filter(u => u.outs.length) : A.L2.filter(u => u.outs.length);     // dead ends have no outgoing weights: no row
+  const cols = which === 2 ? A.L2.filter(u => u.g !== 'unused').map(u => u.j) : [...Array(C - 1).keys()].map(c => c + 1);
+  const cv = $('matC'), z = which === 2 ? 6 : 10, ctx = cv.getContext('2d'); cv.width = cols.length * z; cv.height = rowsU.length * z;
+  ctx.fillStyle = THEMES[theme].BG; ctx.fillRect(0, 0, cv.width, cv.height);
+  let m = 0; for (const u of rowsU) for (const o of u.outs) m = Math.max(m, Math.abs(o.w));
+  rowsU.forEach((u, r) => { for (const o of u.outs) { const ci = cols.indexOf(which === 2 ? o.j : o.c); if (ci < 0) continue;
+    ctx.fillStyle = wCol(o.w, m); ctx.fillRect(ci * z, r * z, z, z); } });
+  ctx.strokeStyle = THEMES[theme].RIM; ctx.lineWidth = 1;
+  rowsU.forEach((u, r) => { if (r && rowsU[r - 1].g !== u.g) { ctx.beginPath(); ctx.moveTo(0, r * z + 0.5); ctx.lineTo(cv.width, r * z + 0.5); ctx.stroke(); } });
+  if (which === 2) cols.forEach((j, ci) => { if (ci && A.L2[cols[ci - 1]].g !== A.L2[j].g) { ctx.beginPath(); ctx.moveTo(ci * z + 0.5, 0); ctx.lineTo(ci * z + 0.5, cv.height); ctx.stroke(); } });
+  $('matT').textContent = which === 2 ? `W2 · ${rowsU.length} L1 units with outgoing weights (rows; the ${dead1} dead ends have none) × ${cols.length} used L2 units (cols) · ${NNZ[1]} non-zero` : `W3 · ${rowsU.length} L2 units with outgoing weights × ${cols.length} channels (ch1..${C - 1}) · ${NNZ[2]} non-zero`;
+  $('matI').textContent = 'wheel = zoom · hover a cell for its weight · rules = group boundaries · colour: sign, saturation ∝ |w|';
+  let zoom = 1; cv.style.transform = 'scale(1)';
+  cv.onwheel = e => { e.preventDefault(); zoom = Math.max(1, Math.min(8, zoom * (e.deltaY < 0 ? 1.25 : 0.8))); cv.style.transform = `scale(${zoom})`; };
+  cv.onmousemove = e => { const r = cv.getBoundingClientRect(), ci = Math.floor((e.clientX - r.left) / r.width * cols.length), ri = Math.floor((e.clientY - r.top) / r.height * rowsU.length);
+    const u = rowsU[ri]; if (!u || cols[ci] === undefined) return; const o = u.outs.find(o => (which === 2 ? o.j : o.c) === cols[ci]);
+    $('matI').textContent = which === 2 ? `L1#${u.h} ${u.name} (${SHORT[u.g]}) → L2#${cols[ci]} ${A.L2[cols[ci]].name}: ${o ? fmt(o.w) : '0'}` : `L2#${u.j} ${u.name} (${SHORT[u.g]}) → Δ${chName(cols[ci])}: ${o ? fmt(o.w) : '0'}`; };
+  $('mat').style.display = 'block';
+}
+$('mW2').onclick = () => openMatrix(2); $('mW3').onclick = () => openMatrix(3); $('matX').onclick = () => { $('mat').style.display = 'none'; };
+const regionPlanes = ['grid', 'patch', 'l1', 'l2', 'out'].map(k => { const r = REGIONS[k];
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(r.x1 - r.x0, r.y1 - r.y0), new THREE.MeshBasicMaterial({ visible: false }));
+  m.position.set((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2, -0.3); m.userData.k = k; scene.add(m); return m; });
+function frameIds(ids) {      // the bounding box of these nodes and of everything wired straight into / out of them
+  const b = { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity }, grow = p => { if (!p) return; b.x0 = Math.min(b.x0, p.x); b.x1 = Math.max(b.x1, p.x); b.y0 = Math.min(b.y0, p.y); b.y1 = Math.max(b.y1, p.y); };
+  for (const id of ids) { grow(nodePos[id]); for (const [m] of inAdj[id]) grow(nodePos[m]); for (const [m] of outAdj[id]) grow(nodePos[m]); }
+  if (!isFinite(b.x0)) return; const pad = 0.7; frameBox({ x0: b.x0 - pad - 0.8, x1: b.x1 + pad, y0: b.y0 - pad, y1: b.y1 + pad + 0.6 });
+}
+function frameCell(x, y) { const p = cellPos(x, y, V()), r = 3 * GC; frameBox({ x0: p.x - r, x1: p.x + r, y0: p.y - r, y1: p.y + r }); }
+// cinematic close-up: the node is ~10% of the free-area height, with its group neighbours and the start of its in / out strands around it
+function flyClose(o) {
+  const id = o.id, p = o.at ? o.at : id < C ? patchCellPos(id, o.tap ?? 4, V()) : nodePos[id], r = id === GATE ? 1.1 : o.at ? 0.22 : id < C ? 0.3 : 0.38;
+  const k = 5;   // box ≈ 10 node-sizes tall
+  frameBox({ x0: p.x - 1.5 * k * r, x1: p.x + 1.5 * k * r, y0: p.y - k * r, y1: p.y + k * r });
+}
+$('bHome').onclick = e => { view_('all'); e.target.blur(); };
+function caption(title, html) { $('tourTxt').innerHTML = `<b>${title}</b><br>${html}`; const tc = $('tourCap'); tc.style.display = 'block';
+  tc.style.bottom = Math.max(12, innerHeight - ($('bar').getBoundingClientRect().top || innerHeight) + 8) + 'px'; }   // docked above the transport bar
+$('tourX').onclick = () => { $('tourCap').style.display = 'none'; };
+const groupIds = (layer, g) => (layer === 1 ? A.L1 : A.L2).filter(u => u.g === g).map(u => layer === 1 ? NL1(u.h) : NL2(u.j));
+function selectIds(ids) { stickySel = ids; hoverSel = null; refreshIso(); }
+const countAt = (s, i) => Math.round(s[i * C + CH_CLK] / CU);
+function quiet(buf) { if (runMode) setRun(false); ca.load(buf); ca.noiseBuf.fill(0); world.lastSmell = 0; }
+function begin(fx, fy, ph = 0) { focus.x = fx; focus.y = fy; refocusGeometry(); ca.prev.set(ca.state); newCycle(); playing = true; setPhase(ph, 0); }
+const blobCells = () => { const out = []; for (let i = 0; i < D * D; i++) if (world.img[i] > 0.1 && ca.state[i * C + CH_F] > 0.5) out.push(i); return out; };
+function findStep(cands, test, maxSteps) {     // step until some candidate cell's coming update passes `test`; returns its index
+  for (let t = 0; t < maxSteps; t++) {
+    for (const i of cands()) { ca.forwardCell(ca.state, i % D, (i / D) | 0); if (test(i)) return i; }
+    ca.step();
+  }
+  return -1;
+}
+const h2by = nm => A.L2.find(u => u.name === nm).j, h1by = nm => A.L1.find(u => u.name === nm).h;
+function emptyField(blob, food) { world.openField(); for (const i of food) world.img[i] = CACore.FOOD; return world.fresh(blob); }
+const sq = (y, x, s = 2) => { const o = []; for (let dy = 0; dy < s; dy++) for (let dx = 0; dx < s; dx++) o.push(CACore.idx(y + dy, x + dx)); return o; };
+const TOURS = [
+  ['the smell spreads from the food', () => {
+    quiet(world.newWorld(true)); const food = []; for (let i = 0; i < D * D; i++) if (world.img[i] > 0.85) food.push(i);
+    const d = world.bfs(food[0]); let fi = food[0]; for (let i = 0; i < D * D; i++) if (d[i] === 6) { fi = i; break; }
+    begin(fi % D, (fi / D) | 0, 0); selectIds(groupIds(2, 'field')); view_('all'); speedEl.value = 5; setRun(true); runStopAt = 8 * P;
+    caption('the smell spreads from the food', `Food cells pin SC to ${BIG} (sc.pin±). Every step PUB = max(SC, ${TBIG} − TRL) − 80·F and SCN = max of the 4 neighbours' PUB; on the field counts (2, 14, 26, 38) SC ← max(PUB, SCN) − ${STEP}. ` +
+      `So the green contour rings grow 4 cells per ${P}-step period, through ground only (walls are not cells). The focused cell is ${d[fi]} cells from the food (page BFS). Runs for 8 periods.`); }],
+  ['a cell decides to go', () => {
+    quiet(world.newWorld(false)); const dec = A.L2.filter(u => u.g === 'decide');
+    const i = findStep(blobCells, i => dec.some(u => ca.h2[u.j] > 0.5), 30 * P);
+    if (i < 0) { caption('a cell decides to go', 'No decision within 30 periods in this scene.'); return; }
+    begin(i % D, (i / D) | 0, 2); const T = ca.trace, u = dec.find(u => T.h2[u.j] > 0.5), d = u.name.slice(-1);
+    selectIds([NL2(u.j)]); view_('hidden'); pinned = { kind: 'node', id: NL2(u.j) }; showInfo(pinned);
+    caption('a cell decides to go', `Count ${Math.round(T.old[CH_CLK] / CU)} is the decide count for ${ARROW[d]}. Blob cell (${T.x}, ${T.y}): better = ${fmt(T.h1[h1by('better')] - T.h1[h1by("better'")])}, ` +
+      `best.${d} = ${fmt(T.h1[h1by('best.' + d)] - T.h1[h1by("best." + d + "'")])}, open.${d} = ${fmt(T.h1[h1by('open.' + d)] - T.h1[h1by("open." + d + "'")])}, MV≥1 = ${fmt(T.h1[h1by('MV>=1')] - T.h1[h1by("MV>=1'")])}, ` +
+      `so ${u.name} = ${fmt(T.h2[u.j])} and GO ${fmt(T.old[CH_GO])} → ${fmt(T.nw[CH_GO])}. Each cell decides for itself; the clock only says whose turn (which direction) it is.`); }],
+  ['the move: give and take on one step', () => {
+    quiet(world.newWorld(false)); const take = A.L2.filter(u => /^F\.take/.test(u.name)), give = A.L2.filter(u => /^F\.give/.test(u.name));
+    const all = () => { const o = []; for (let i = 0; i < D * D; i++) if (world.img[i] > 0.1) o.push(i); return o; };
+    const i = findStep(blobCells, i => give.some(u => ca.h2[u.j] > 0.5), 40 * P);
+    if (i < 0) { caption('the move', 'No move within 40 periods in this scene.'); return; }
+    let nGive = 0, nTake = 0, tk = -1;
+    for (const k of all()) { ca.forwardCell(ca.state, k % D, (k / D) | 0); for (const u of give) nGive += ca.h2[u.j]; for (const u of take) { nTake += ca.h2[u.j]; if (ca.h2[u.j] > 0.5 && (tk < 0 || ca.state[tk * C + CH_F] > 0.5) && ca.state[k * C + CH_F] <= 0.5) tk = k; } }   // prefer a cell being entered
+    if (tk < 0) tk = i;
+    begin(tk % D, (tk / D) | 0, 4); const T = ca.trace, u = take.find(u => T.h2[u.j] > 0.5);
+    selectIds([...groupIds(2, 'handover'), ...groupIds(2, 'back')]); view_('hidden');
+    caption('the move: give and take on one step', `Count ${Math.round(T.old[CH_CLK] / CU)} is a move count. On this step the whole world computes Σ F.give = ${fmt(nGive)} and Σ F.take = ${fmt(nTake)}: ` +
+      `every cell that lets go is matched by the cell in front that takes, because both read the same GO. Cell (${T.x}, ${T.y}), ${T.old[CH_F] > 0.5 ? 'a blob cell' : 'an empty square in front of the blob'}, takes (${u ? u.name : ''} = ${u ? fmt(T.h2[u.j]) : '?'}): F ${fmt(T.old[CH_F])} → ${fmt(T.nw[CH_F])}, MV ${fmt(T.old[CH_MV])} → ${fmt(T.nw[CH_MV])}.`); }],
+  ['squeezing through a one-cell gap', () => {
+    const map = ['#############', '#oooo##....##', '#.....#....##', '#####.#....##', '#...........X', '#############'];
+    world.img.fill(CACore.WALL); const blob = [];
+    map.forEach((row, y) => [...row].forEach((c, x) => { const i = CACore.idx(y + 14, x + 14); world.img[i] = c === '#' ? CACore.WALL : c === 'X' ? CACore.FOOD : CACore.GROUND; if (c === 'o') blob.push(i); }));
+    quiet(world.fresh(blob)); begin(blob[0] % D, (blob[0] / D) | 0, 0); selectIds(groupIds(2, 'handover')); view_('left'); speedEl.value = 11; setRun(true);
+    caption('squeezing through a one-cell gap', 'A four-cell blob, two one-cell gaps, a food cell at the far end. Cells go single file and close up again; watch "cells … in … pieces" in the status (the page counts pieces; the network does not).'); }],
+  ['eating and growing', () => {
+    quiet(emptyField(sq(19, 15), sq(19, 19))); const eat = A.L2.find(u => u.name === 'F.eat');
+    const foods = () => { const o = []; for (let i = 0; i < D * D; i++) if (world.img[i] > 0.85) o.push(i); return o; };
+    const i = findStep(foods, () => ca.h2[eat.j] > 0.5, 60 * P);
+    if (i < 0) { caption('eating and growing', 'Nothing was eaten within 60 periods.'); return; }
+    begin(i % D, (i / D) | 0, 4); const T = ca.trace; selectIds([...groupIds(2, 'eating'), ...groupIds(1, 'eat')]); view_('hidden');
+    caption('eating and growing', `Food cell (${T.x}, ${T.y}): the blob is beside it (F.near = ${fmt(T.h1[h1by('F.near')] - T.h1[h1by("F.near'")])}), it is not eaten yet (EAT = ${fmt(T.old[CH_EAT])}), ` +
+      `so eat latches EAT ${fmt(T.old[CH_EAT])} → ${fmt(T.nw[CH_EAT])} and F.eat = ${fmt(T.h2[eat.j])} sets F ${fmt(T.old[CH_F])} → ${fmt(T.nw[CH_F])}: one new blob cell per food cell. Eaten food stops pinning SC, so the field it held up decays.`); }],
+  ['exploring with no food', () => {
+    quiet(emptyField(sq(19, 19), [])); for (let i = 0; i < 5 * P; i++) ca.step();
+    let bi = -1; for (let i = 0; i < D * D; i++) if (ca.state[i * C + CH_F] > 0.5) { bi = i; break; }
+    begin(bi % D, (bi / D) | 0, 0); selectIds([...groupIds(2, 'trail'), ...groupIds(2, 'field')]); view_('all'); speedEl.value = 11; setRun(true);
+    const s0 = ca.prev, v = (i, c) => fmt(s0[i * C + c]), far = CACore.idx(5, 5), T = ca.trace;
+    caption('exploring with no food', `No food, so the field is flooded only from ground the blob has not visited (or has forgotten): PUB = max(SC, ${TBIG} − TRL) − 80·F every step, and SC ← max(PUB, SCN) − ${STEP} on the field counts. ` +
+      `After 5 periods: blob cell (${T.x}, ${T.y}) has TRL ${v(bi, CH_TRL)}, PUB ${v(bi, 2)}, SC ${v(bi, CH_SC)}; unvisited ground (5, 5) has TRL ${v(far, CH_TRL)}, PUB ${v(far, 2)}, SC ${v(far, CH_SC)}. ` +
+      `Ground the blob stood on recently broadcasts less (the violet wash), so its neighbours' worth points away from it and the blob keeps moving to fresher ground.`); }],
+  ['overview', () => { selectIds(null); view_('all'); $('tourCap').style.display = 'none'; }]];
+TOURS.forEach(([nm, f], i) => { const b = document.createElement('button'); b.textContent = (i < 6 ? i + 1 + ' · ' : '') + nm;
+  b.onclick = () => { for (const o of $('tours').children) o.classList.toggle('on', o === b); b.blur(); f(); }; $('tours').appendChild(b); });
+// =====================================================================================================
+// §14  framing, main loop
+// =====================================================================================================
+const HOME_DIR = V().set(1.4, 5.5, 40).normalize(), ARC_DIR = V().set(0.25, 0.35, 1).normalize();
+const bFull = $('bFull'); bFull.onclick = e => { view_('all'); e.currentTarget.blur(); };
+const BB = { x0: GL - 0.6, x1: NX + 1.8, y0: -PANEL_TOP - 1.3, y1: PANEL_TOP + 2.0 };
+function frameHome() {
+  const W = innerWidth, H = innerHeight, l = $('left').getBoundingClientRect(), b = $('bar').getBoundingClientRect();
+  let x0 = (l.right || 0) + 12, x1 = W - 16, y0 = 50, y1 = (b.top || H) - 8;
+  if (x1 - x0 < W * 0.45) x0 = 0; if (y1 - y0 < H * 0.45) y1 = H;
+  camera.setViewOffset(W, H, -((x0 + x1) / 2 - W / 2), -((y0 + y1) / 2 - H / 2), W, H);
+  const t = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+  const d = Math.max((BB.x1 - BB.x0) * H / ((x1 - x0) * 0.97), (BB.y1 - BB.y0) * H / ((y1 - y0) * 0.97)) / t;
+  const atHome = camera.position.distanceTo(HOME.pos) < 0.01 && controls.target.distanceTo(HOME.tgt) < 0.01;
+  HOME.tgt.set((BB.x0 + BB.x1) / 2, (BB.y0 + BB.y1) / 2, 0); HOME.pos.copy(HOME.tgt).addScaledVector(HOME_DIR, d);
+  if (atHome) { camera.position.copy(HOME.pos); controls.target.copy(HOME.tgt); }
+}
+function resize() {
+  const w = innerWidth, h = innerHeight; renderer.setSize(w, h); labelRenderer.setSize(w, h); backLabelRenderer.setSize(w, h);
+  camera.aspect = w / h; camera.updateProjectionMatrix(); frameHome();
+  pUni.uScale.value = h * renderer.getPixelRatio() / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)); labelsDirty = true;
+  for (const F of fat) F.mat.resolution.set(w, h); for (const F of aggFat) F.mat.resolution.set(w, h);
+}
+// the collapsible side panel: CSS slides it (300 ms); the free-area framing follows every frame of the slide; the state is remembered
+let refitUntil = 0;
+function setCollapsed(on) { document.documentElement.classList.toggle('collapsed', on); document.body.classList.toggle('collapsed', on); $('tab').textContent = on ? '›' : '‹';
+  $('left').style.transform = on ? 'translateX(calc(-100% - 24px))' : 'none'; $('bar').style.left = on ? '14px' : ''; $('tab').style.left = on ? '18px' : '226px'; $('tab').title = on ? 'show the panel' : 'hide the panel'; try { localStorage.setItem('caviz.v2.panelCollapsed', on ? '1' : '0'); } catch (e) {} refitUntil = performance.now() + 380; }
+$('tab').onclick = e => { setCollapsed(!document.body.classList.contains('collapsed')); e.target.blur(); };
+// both side boxes start minimised (the panel as a slim tab, the inspector as a chip); the choice is remembered
+let stored = {}; try { stored = { panel: localStorage.getItem('caviz.v2.panelCollapsed'), info: localStorage.getItem('caviz.v2.infoMin') }; } catch (e) {}
+setCollapsed(stored.panel !== '0');
+function setInfoMin(on) { $('info').classList.toggle('min', on); $('infoChev').textContent = on ? '▸' : '▾'; try { localStorage.setItem('caviz.v2.infoMin', on ? '1' : '0'); } catch (e) {} }
+const infoEl = $('info'), infoBodyEl = $('infoBody');
+const setHalf = on => { infoEl.classList.toggle('half', on); if (!on) { infoEl.classList.remove('grow'); void infoEl.offsetWidth; infoEl.classList.add('grow'); } };
+$('infoHead').onclick = () => { if (infoEl.classList.contains('min')) { setInfoMin(false); setHalf(true); return; }
+  if (!infoEl.classList.contains('half') && infoBodyEl.childElementCount) setHalf(true); else setInfoMin(true); };
+infoBodyEl.addEventListener('click', e => { if (e.target.id === 'infoX' || !infoEl.classList.contains('half')) return; setHalf(false); });
+let infoWasEmpty = true;
+new MutationObserver(() => { const empty = !infoBodyEl.childElementCount;
+  if (!empty && !infoBodyEl.querySelector('.wwd')) { const l = [...infoBodyEl.children].find(el => el.tagName === 'DIV' && !el.className); if (l) l.classList.add('lead'); }
+  if (!empty && infoWasEmpty) setHalf(true); infoWasEmpty = empty; }).observe(infoBodyEl, { childList: true });
+setInfoMin(stored.info !== '0');
+// light / dark: palette arrays change in place, then every derived colour is rebuilt
+function setTheme(t) {
+  theme = t; document.documentElement.dataset.theme = t; try { localStorage.setItem('caviz.v2.theme', t); } catch (e) {}
+  $('bTheme').textContent = t === 'light' ? '☾' : '☀'; themePalette(t);
+  for (let q = 0; q < 3; q++) BGL[q] = toLin(BG[q]);
+  rimMat.color.setRGB(...RIM, THREE.SRGBColorSpace); pUni.uLight.value = t === 'light' ? 1 : 0;
+  for (const tr of trails) { tr.material.blending = t === 'light' ? THREE.NormalBlending : THREE.AdditiveBlending; tr.material.needsUpdate = true; }
+  for (let i = 0; i < NC; i++) writeLine(i); lineColA.needsUpdate = lineBaseA.needsUpdate = true; fatPhase = -1;
+  aggs.forEach((a, n) => { const c = (a.pos ? POS_W : NEG_W).map(toLin), col = []; for (let sg = 0; sg < SEG; sg++) col.push(...c, ...c); aggFat[n].obj.geometry.setColors(col); });
+  for (let i = 0; i < KMAX * 9; i++) setRGB(kernMesh, i, ...BASE); kernUnit = -2;
+  updateFlows(); computeColours(); colourDirty = gridDirty = true; if (pinned) showInfo(pinned);
+}
+$('bTheme').textContent = theme === 'light' ? '☾' : '☀';
+$('bTheme').onclick = e => { setTheme(theme === 'light' ? 'dark' : 'light'); e.currentTarget.blur(); };
+let labelsDirty = true, frameN = 0, rafId = 0, lastT = 0;
+const camPrev = V();
+addEventListener('resize', resize);
+function frame(now) {
+  rafId = requestAnimationFrame(frame);
+  const dt = Math.min(0.1, (now - (lastT || now)) / 1000); lastT = now;
+  if (fly.t < 1) { fly.t = Math.min(1, fly.t + dt / fly.dur); const e = fly.t < 0.5 ? 4 * fly.t ** 3 : 1 - (-2 * fly.t + 2) ** 3 / 2;   // ease-in-out, ~1.2 s, no overshoot
+    camera.position.lerpVectors(fly.p0, fly.p1, e).addScaledVector(ARC_DIR, Math.sin(Math.PI * e) * fly.arc); controls.target.lerpVectors(fly.t0, fly.t1, e); }
+  { const dd = camera.position.distanceTo(controls.target), nr = Math.min(0.1, Math.max(0.001, dd * 0.01)), fr = Math.max(60, dd * 12);    // near / far follow the zoom: no clipping when very close
+    if (Math.abs(nr - camera.near) > 1e-4 * camera.near || fr !== camera.far) { camera.near = nr; camera.far = fr; camera.updateProjectionMatrix(); } }
+  { const away = camera.position.distanceTo(HOME.pos) > 0.02 * HOME.pos.distanceTo(HOME.tgt); if (away !== bFull.classList.contains('on')) bFull.classList.toggle('on', away); }
+  controls.update();
+  if (runMode && playing) {
+    const r = SPEEDS[speedIdx][1]; let n;
+    if (r === Infinity) n = MAXSPF; else { stepAcc += dt * r; n = Math.floor(stepAcc); stepAcc -= n; }
+    const t0 = performance.now(); let done = 0;
+    for (let i = 0; i < n && ca.t < runStopAt; i++) { ca.step(); done++; if (performance.now() - t0 > 40) break; }   // CPU time budget per frame
+    if (done < n) stepAcc = 0;                    // over budget: drop the backlog (the achieved rate says so) instead of catching up
+    if (done) ca.retrace(...traceAt());     // only the last step's trace is shown, so trace once per frame
+    winSteps += done; winFrames++;               // achieved over about one second: steps ÷ seconds, and steps ÷ frames
+    if (now - winAt >= 1000) { const sps = winSteps * 1000 / (now - winAt || 1), spf = winSteps / Math.max(1, winFrames), f1 = v => v < 1 ? v.toFixed(1) : v < 10 ? v.toFixed(1) : Math.round(v);
+      achievedTxt = `${f1(sps)} steps/s achieved (${f1(spf)} per frame)`; winSteps = winFrames = 0; winAt = now; updSpeed(); }
+    n = done;
+    rateSteps += n;
+    if (ca.t >= runStopAt) { playing = false; $('bPlay').textContent = '▶'; runStopAt = Infinity; updTransport(); }
+    if (n) onTrace(now);
+  } else if (playing && !runMode) {
+    uT += dt / phaseDur();
+    if (uT >= 1) { if (phase < 9) setPhase(phase + 1); else newCycle(); }
+    else if (phase >= 1 && phase <= 8) computeColours();
+    updatePills();
+  }
+  if (now - rateAt > 500) { rate = rateSteps * 1000 / (now - rateAt || 1); rateAt = now; rateSteps = 0; }
+  if (evtFrame.material.opacity > 0 && !(phase === 0 && !runMode)) evtFrame.material.opacity = Math.max(0, evtFrame.material.opacity - dt * 0.6);
+  lineUni.uPhase.value = pUni.uPhase.value = phase;
+  pUni.uT.value = playing || runMode ? uT : 0.55;      // paused: particles frozen mid-flight
+  pUni.uTime.value = now / 1000;
+  for (const t of trails) t.material.uniforms.uT.value = pUni.uT.value;
+  const wasIso = isoMoving; stepIso(dt);
+  const levMoving = stepLev(dt);
+  if (wasIso || levMoving || fatPhase !== phase || fatRun !== +runMode) { fatColours(); fatPhase = phase; fatRun = +runMode; }
+  { const sel = (hoverSel && hoverSel.length === 1 ? hoverSel : stickySel && stickySel.length === 1 ? stickySel : null), u = sel && unitOf(sel[0]); showKernel(u && u[0] === 1 && u[2].g !== 'unused' && camera.position.distanceTo(controls.target) < 0.55 * HOME.pos.distanceTo(HOME.tgt) ? u[1] : -1); }   // 3D kernel tiles only when zoomed in
+  stepFilters(dt, now);
+  setDetail(!!(hoverSel || stickySel) || camera.position.distanceTo(controls.target) < 0.6 * HOME.pos.distanceTo(HOME.tgt));
+  updateEq(); if (now < refitUntil) { frameHome(); labelsDirty = true; }
+  if (colourDirty) applyColours();
+  if (gridDirty) paintGrid(now);
+  frameN++;
+  renderer.render(scene, camera); labelRenderer.render(scene, camera); backLabelRenderer.render(headerScene, camera);
+  updateLabels(); layoutFilters(); camPrev.copy(camera.position); labelsDirty = false;     // after the render: measured rects are what is on screen
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { cancelAnimationFrame(rafId); rafId = 0; } else if (!rafId) { lastT = 0; rafId = requestAnimationFrame(frame); } });
+
+// ---- start: a new maze as the demo does, focus on the blob, first step ready, first frame rendered at once ----
+resize(); updSpeed(); setTool('blob');
+load(world.newWorld(true), 'start: a random maze, food at one end, a 2×2 blob at the far end'); focusBlob(); ca.retrace(focus.x, focus.y); onTrace(); refreshIso();
+$('bPlay').textContent = playing ? '❚❚' : '▶';
+if (!reduceMotion) setRun(true); else updTransport();   // requests 5 steps/s; the achieved rate is shown
+frame(performance.now());
+</script>
+</body>
+</html>
