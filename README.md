@@ -18,6 +18,9 @@ ibiLAB · Luleå University of Technology
 
 An AI agent (Claude Opus 5.5, in Claude Code) programmed the weights of a neural cellular automaton directly in weight space, with no training, no data and no gradient descent. The network is a standard neural-cellular-automaton rule (a 3 × 3 convolution followed by two 1 × 1 layers), applied identically in every cell, and only **1,058 of its 47,083 numbers are non-zero**. Each cell sees nothing but its own twelve registers and those of its eight neighbours, yet the grid behaves like a small creature: a yellow blob that smells food through a maze, walks to it, stretches into single file to squeeze through a gap, eats, grows, and explores when there is nothing to smell. No cell is told where the food or the body is, and each blob cell decides for itself whether to move, so there is no "the blob" to cut: **slice the body in two and each half sets off for the food nearest it**. Everything in this repository runs in the browser, computed from those weights.
 
+<p align="center"><img src="assets/blob-network-tour.gif" width="100%" alt="Tour of the 3D network view: one cell's network, unit by unit, while the blob moves through its world"><br>
+<sub><b>Inside one cell.</b> The 3D network view: every unit and weight of the cell's rule, animated while the blob moves through its world. <a href="assets/blob-network-tour.mp4">MP4</a></sub></p>
+
 ## ✨ Key results
 
 | | |
