@@ -1,0 +1,26 @@
+# Cellular Weight-Space Programming · Divisible Agency
+
+> Live, in-browser demos of Cellular Weight-Space Programming: a neural cellular automaton that forms a blob that smells food, walks to it through mazes, eats and grows, and splits into halves that each hunt on their own, whose weights (1,058 non-zero weights of 47,083 numbers) were programmed directly by an AI agent (Claude Opus 5.5 (Anthropic), in Claude Code), with no training, no data and no gradient descent. By Arash Moaddel, Ashkan Moaddel and Nina Uller (ibiLAB).
+
+Cellular Weight-Space Programming is a term introduced by Arash Moaddel and colleagues (ibiLAB, 2026): writing the weights of a neural cellular automaton directly in weight space, by an AI agent and with no training, no data and no gradient descent, so that a grid of identical cells, each running the same small network on its own neighbourhood, computes a chosen algorithm.
+
+Everything on this site runs in the browser, computed from the published weights. The write-up is the article below; the code is on GitHub.
+
+## Article
+
+- [Divisible Agency Emerges in a 1,058-Weight Neural Cellular Automaton Programmed Directly by an AI Agent](https://comp-minds-research.onrender.com/blob/blob.html): the full write-up, with results, figures and citation (comp-minds research, 2026-11-25)
+
+## Demos
+
+- [Cut it, tempt it, crowd it · Cellular Weight-Space Programming](https://cellular-wsp-divisible-agency.onrender.com/behaviour/)
+- [Play with the blob · Cellular Weight-Space Programming](https://cellular-wsp-divisible-agency.onrender.com/blob/)
+- [Blob · inside one cell](https://cellular-wsp-divisible-agency.onrender.com/viz/)
+
+## Code
+
+- [github.com/arashmh/Cellular-WSP-Divisible-Agency](https://github.com/arashmh/Cellular-WSP-Divisible-Agency): source of every demo and the weight files
+
+## Optional
+
+- [comp-minds research](https://comp-minds-research.onrender.com/): all articles by Arash Moaddel
+- [Arash Moaddel on LinkedIn](https://www.linkedin.com/in/arashdelta)

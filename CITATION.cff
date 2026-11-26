@@ -1,0 +1,37 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the article below."
+title: "Cellular-WSP-Divisible-Agency: Divisible Agency Emerges in a 1,058-Weight Neural Cellular Automaton Programmed Directly by an AI Agent"
+type: software
+authors:
+  - family-names: Moaddel
+    given-names: Arash
+    affiliation: ibiLAB
+  - family-names: Moaddel
+    given-names: Ashkan
+    affiliation: Luleå University of Technology
+  - family-names: Uller
+    given-names: Nina
+    affiliation: ibiLAB
+repository-code: "https://github.com/arashmh/Cellular-WSP-Divisible-Agency"
+url: "https://cellular-wsp-divisible-agency.onrender.com/"
+date-released: "2026-11-25"
+abstract: "An AI agent wrote the weights of a neural cellular automaton whose cells form a blob that smells food, walks to it through mazes, squeezes through gaps, eats and grows, with no training, no data and no gradient. 1,058 of its 47,083 numbers are non-zero. Cut it in two and each half hunts on its own."
+keywords:
+  - "Cellular Weight-Space Programming"
+  - "weight-space programming"
+  - "neural cellular automaton"
+  - "programmed weights"
+  - "divisible agency"
+  - "artificial life"
+  - "collective behaviour"
+preferred-citation:
+  type: article
+  title: "Divisible Agency Emerges in a 1,058-Weight Neural Cellular Automaton Programmed Directly by an AI Agent"
+  authors:
+    - family-names: Moaddel
+      given-names: Arash
+  year: 2026
+  month: 11
+  publisher:
+    name: "comp-minds research, ibiLAB"
+  url: "https://comp-minds-research.onrender.com/blob/blob.html"
