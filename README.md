@@ -9,6 +9,7 @@ ibiLAB · Luleå University of Technology
 
 [🌐 **Online demo**](https://cellular-wsp-divisible-agency.onrender.com) &nbsp;·&nbsp;
 [📄 **Article**](https://comp-minds-research.onrender.com/blob/blob.html) &nbsp;·&nbsp;
+[🔬 **Behavioral gallery**](https://comp-minds-research.onrender.com/blob/lab.html) &nbsp;·&nbsp;
 [🧠 **Network view**](https://cellular-wsp-divisible-agency.onrender.com/viz/) &nbsp;·&nbsp;
 [📝 **Citation**](#-citation)
 
@@ -21,20 +22,20 @@ Identical cells following purely local rules—with no central controller and no
 <p align="center"><img src="assets/blob-network-tour.gif" width="100%" alt="Tour of the 3D network view: one cell's network, unit by unit, while the blob moves through its world"><br>
 <sub><b>Inside one cell.</b> The 3D network view: every unit and weight of the cell's rule, animated while the blob moves through its world. <a href="assets/blob-network-tour.mp4">MP4</a></sub></p>
 
-## ✨ Key results
+## ✨ Key findings
 
-| | |
+| Finding | Summary |
 |---|---|
-| 🔢 **Size** | **1,058** non-zero weights of 47,083 numbers (12 channels, 224 + 96 hidden units, of which 213 + 59 are used) |
-| 🎯 **Goal seeking** | **29 / 29** piles reached, in open rooms and mazes, at a median of **2.0** periods (of 48 steps) per square of route |
-| ✂️ **Divisible** | the halves of a cut bar ate the pile nearest them in **12 / 12** cases |
-| 🔄 **Goal switching** | a newly painted, nearer pile was eaten first in **41 / 44** runs; the turn came a median of 3 periods after the paint, as the field's spread of four squares a period predicts |
-| ⚖️ **Mass conservation** | **0** cells lost or gained without eating, in **456** behaviour runs and three long runs of up to 1,500 periods |
-| 🧭 **Exploring** | with nothing to eat, a one-cell blob covered **29%** of an empty room against **12%** for a random walker with the same number of moves |
-| 🌫️ **Noise** | piles eaten on time at every noise level up to σ = 0.05 on every register update, with no cell lost |
-| ⚠️ **Limits** | bodies of six or more cells keep coming apart; the nearest pile by route always wins, whatever its size; every cell must step on the same clock |
+| 🔢 **Architecture** | **954 functionally active weights** (1,058 non-zero of 47,083 total; 104 vestigial dead-end units), 12 channels, 48-step synchronous clock (`U→D→L→R`), exact mass conservation by construction |
+| ✂️ **Goal-induced fission** | Dropping a competing food pile mid-chase slices a moving `2×6` collective along a curved 7-tile Voronoi fission ridge without cutting; **3 / 3 (100%)** `3×3` mid-squeeze doorway trials sever their neck inside the 1-cell pore to harvest both piles simultaneously |
+| 📈 **Mitosis beats optimal TSP** | Crossing the critical cohesion size (`Nc ≈ 6`) triggers colonial mitosis that beats the `134`-period optimal indivisible single-body TSP lower bound by **1.37×** (`2×2`, `98p`) and **1.89×** (`4×4`, `71p`) via parallel harvesting |
+| 🔄 **Live rerouting & fast prey** | Survives sequential mid-run wall slams with zero register resets (`t = 132`) and intercepts orbital prey moving up to **`v = 4.0 cells/period`** (**8×** the blob's `0.5` motor ceiling) via interior chord-cutting, failing only above the `4.0` wavefront speed (`v = 6.0`) |
+| 🔁 **1-neuron curable deadlocks** | Automated search over 76 procedural worlds uncovers 4 permanent period-2 deadlocks (`5.3%`); silencing a single neuron (**`L2#23: glow`**) instantly cures **3 / 4** (`t = 31, 35, 41`), separating computational compulsion from steric jamming (Trial 39) |
+| 🩹 **Autotomy, PFF & chimeras** | Paralyzing 1–2 internal cells (`GO = 0`) triggers **8 / 8 (100%)** autonomous autotomy; bilateral front-corner paralysis *accelerates* arrival by **`Δt = −2`** periods (enhancing paradoxical functional facilitation); `Fast (MV=1)`/`Slow (MV=3)` chimeras self-sort (`+1.31` cells lead vs. `+0.13` null) |
+| 🧠 **Single-neuron clinical syndromes** | Intact achieves **`4 / 4`** radial-maze alternation; **`L2#5 = 0`** (*Trail Amnesia*) collapses alternation to **`1 / 4`** with 100% intact food taxis, **`L2#18,19 = 0`** (*Anosmia*) abolishes food taxis with 100% intact exploration, and **`L2#34 = 0`** induces *Left Hemineglect* (`250/250p` confined to right hemifield) |
+| 🧱 **Phase cliffs & learning limit** | Discontinuous solid-jamming cliff at **`COH = DIG = 80`** (`2.0× STEP`), exact 1-cell **Cognitive Light Cone** cliff at **`d = 500 → 501`**, noise tolerance up to `σ = 0.05` (phantom eating at `σ ≥ 0.07`), `p = 0.999` clock fragility (`11p`), and **`0%` habituation** to a non-consumable blinking decoy |
 
-Nothing was trained. Every non-zero weight belongs to a named part of the program: the world, the clock, the field, the trail, the value of a square, the decision, the follow rule, the handover and eating.
+Every non-zero weight belongs to a named circuit module: world, clock, field, trail, worth, decide, follow, handover, and eating—allowing every behavioral phenomenon and pathology above to be traced directly to individual neurons.
 
 ## 🕹️ Demos
 
