@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite the article below."
-title: "Cellular-WSP-Divisible-Agency: Divisible Agency Emerges in a 1,058-Weight Neural Cellular Automaton Programmed Directly by an AI Agent"
+title: "Basal Agency in Cellular Automata: Self-Organizing Collectives Reveal Unexpected Behavioral Competencies"
 type: software
 authors:
   - family-names: Moaddel
@@ -15,7 +15,7 @@ authors:
 repository-code: "https://github.com/arashmh/Cellular-WSP-Divisible-Agency"
 url: "https://cellular-wsp-divisible-agency.onrender.com/"
 date-released: "2026-11-25"
-abstract: "An AI agent wrote the weights of a neural cellular automaton whose cells form a blob that smells food, walks to it through mazes, squeezes through gaps, eats and grows, with no training, no data and no gradient. 1,058 of its 47,083 numbers are non-zero. Cut it in two and each half hunts on its own."
+abstract: "Identical cells following purely local rules—with no central controller and no representation of a global self—give rise to unprogrammed collective behaviors, from goal-driven fission and parallel foraging to single-neuron clinical syndromes."
 keywords:
   - "Cellular Weight-Space Programming"
   - "weight-space programming"
@@ -26,7 +26,7 @@ keywords:
   - "collective behaviour"
 preferred-citation:
   type: article
-  title: "Divisible Agency Emerges in a 1,058-Weight Neural Cellular Automaton Programmed Directly by an AI Agent"
+  title: "Basal Agency in Cellular Automata: Self-Organizing Collectives Reveal Unexpected Behavioral Competencies"
   authors:
     - family-names: Moaddel
       given-names: Arash

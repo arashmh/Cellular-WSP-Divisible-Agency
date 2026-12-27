@@ -1,6 +1,6 @@
-# Cellular Weight-Space Programming · Divisible Agency
+# Basal Agency in Cellular Automata
 
-> Live, in-browser demos of Cellular Weight-Space Programming: a neural cellular automaton that forms a blob that smells food, walks to it through mazes, eats and grows, and splits into halves that each hunt on their own, whose weights (1,058 non-zero weights of 47,083 numbers) were programmed directly by an AI agent (Claude Opus 5.5 (Anthropic), in Claude Code), with no training, no data and no gradient descent. By Arash Moaddel, Ashkan Moaddel and Nina Uller (ibiLAB).
+> Identical cells following purely local rules—with no central controller and no representation of a global self—give rise to unprogrammed collective behaviors, from goal-driven fission and parallel foraging to single-neuron clinical syndromes. Live in-browser demos of a 954-live-weight (1,058 non-zero of 47,083) neural cellular automaton by Arash Moaddel, Ashkan Moaddel and Nina Uller (ibiLAB).
 
 Cellular Weight-Space Programming is a term introduced by Arash Moaddel and colleagues (ibiLAB, 2026): writing the weights of a neural cellular automaton directly in weight space, by an AI agent and with no training, no data and no gradient descent, so that a grid of identical cells, each running the same small network on its own neighbourhood, computes a chosen algorithm.
 
@@ -8,7 +8,7 @@ Everything on this site runs in the browser, computed from the published weights
 
 ## Article
 
-- [Divisible Agency Emerges in a 1,058-Weight Neural Cellular Automaton Programmed Directly by an AI Agent](https://comp-minds-research.onrender.com/blob/blob.html): the full write-up, with results, figures and citation (comp-minds research, 2026-11-25)
+- [Basal Agency in Cellular Automata: Self-Organizing Collectives Reveal Unexpected Behavioral Competencies](https://comp-minds-research.onrender.com/blob/blob.html): the full write-up, with results, figures and citation (comp-minds research, 2026-12-27)
 
 ## Demos
 
