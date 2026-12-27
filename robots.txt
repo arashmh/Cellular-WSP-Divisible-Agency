@@ -1,3 +1,5 @@
+# Basal Agency in Cellular Automata: Self-Organizing Collectives Reveal Unexpected Behavioral Competencies
+# AI summary: https://cellular-wsp-divisible-agency.onrender.com/llms.txt
 # Everyone may read this site: search engines, AI assistants and their crawlers included.
 User-agent: *
 Allow: /
